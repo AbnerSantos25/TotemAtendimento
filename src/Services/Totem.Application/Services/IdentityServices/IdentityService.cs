@@ -203,6 +203,12 @@ namespace Totem.Application.Services.IdentityServices
                 return Unsuccessful();
             }
 
+            // Encerra as sessoes abertas: o JWT em uso cai na proxima requisicao e o refresh deixa de renova-lo.
+            await _userManager.UpdateSecurityStampAsync(user);
+
+            if (!await RevokeRefreshTokensAsync(userId))
+                return Unsuccessful(Errors.ErrorSavingDatabase);
+
             return Successful();
         }
 
@@ -347,13 +353,10 @@ namespace Totem.Application.Services.IdentityServices
             return Successful(tokenResult.Data);
         }
 
-        public async Task<bool> ExistsUser(Guid userId)
+        public async Task<bool> IsActiveUserAsync(Guid userId)
         {
             var user = await _userManager.FindByIdAsync(userId.ToString());
-            if (user == null)
-                return false;
-
-            return true;
+            return user is { IsActive: true };
         }
 
         // ponytail: 1 busca por PK a cada requisicao autenticada; se pesar, IMemoryCache com TTL curto e descarte ao girar o stamp.
@@ -375,22 +378,26 @@ namespace Totem.Application.Services.IdentityServices
 
             await _signInManager.SignOutAsync();
 
-            var activeTokens = await _refreshTokenRepository.GetByUserIdAsync(userId);
-
-            if (activeTokens != null && activeTokens.Any())
-            {
-                foreach (var token in activeTokens)
-                {
-                    token.Revoke();
-
-                    _refreshTokenRepository.Update(token);
-                }
-
-                if (!await _refreshTokenRepository.UnitOfWork.CommitAsync())
-                    return Unsuccessful(Errors.ErrorSavingDatabase);
-            }
+            if (!await RevokeRefreshTokensAsync(userId))
+                return Unsuccessful(Errors.ErrorSavingDatabase);
 
             return Successful();
+        }
+
+        // Revoga so os tokens ainda validos e pula o commit sem nenhum: o CommitAsync trata 0 linhas como falha.
+        private async Task<bool> RevokeRefreshTokensAsync(Guid userId)
+        {
+            var activeTokens = (await _refreshTokenRepository.GetByUserIdAsync(userId)).Where(t => !t.Revoked).ToList();
+            if (activeTokens.Count == 0)
+                return true;
+
+            foreach (var token in activeTokens)
+            {
+                token.Revoke();
+                _refreshTokenRepository.Update(token);
+            }
+
+            return await _refreshTokenRepository.UnitOfWork.CommitAsync();
         }
 
         public async Task<(Result Result, UserView Data)> GetMeAsync(Guid userId)
