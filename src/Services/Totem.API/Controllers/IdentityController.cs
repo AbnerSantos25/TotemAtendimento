@@ -153,7 +153,7 @@ namespace Totem.API.Controllers
                 Secure = secure,
                 SameSite = SameSiteMode.Lax,
                 Expires = sessionExpiry,
-                Path = "/api/totem/RefreshToken"
+                Path = RefreshTokenController.CookiePath
             };
 
             var userIdOptions = new CookieOptions
@@ -165,15 +165,21 @@ namespace Totem.API.Controllers
             };
 
             Response.Cookies.Append("access_token", jwt, cookieOptions);
+            // Apaga o cookie antigo da raiz (ver RefreshTokenController) antes de gravar o novo.
+            Response.Cookies.Delete("refresh_token", new CookieOptions { HttpOnly = true, Secure = secure, SameSite = SameSiteMode.Lax });
             Response.Cookies.Append("refresh_token", refreshToken.ToString(), refreshOptions);
             Response.Cookies.Append("user_id", userId.ToString(), userIdOptions);
         }
 
         private void ClearAuthCookies()
         {
-            Response.Cookies.Delete("access_token");
-            Response.Cookies.Delete("refresh_token");
-            Response.Cookies.Delete("user_id");
+            var options = new CookieOptions { HttpOnly = true, Secure = !_environment.IsDevelopment(), SameSite = SameSiteMode.Lax };
+
+            Response.Cookies.Delete("access_token", options);
+            Response.Cookies.Delete("user_id", options);
+            // A raiz antes do path restrito: o Delete tira da resposta os Set-Cookie de mesmo nome com o path dele.
+            Response.Cookies.Delete("refresh_token", options);
+            Response.Cookies.Delete("refresh_token", new CookieOptions { HttpOnly = true, Secure = options.Secure, SameSite = SameSiteMode.Lax, Path = RefreshTokenController.CookiePath });
         }
 	}
 }
