@@ -545,5 +545,23 @@ namespace Totem.Common.Localization.Resources {
                 return ResourceManager.GetString("InvalidRole", resourceCulture);
             }
         }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Apenas um administrador pode atribuir ou remover as funções Administrador e Sistema, ou alterar as funções de outro administrador..
+        /// </summary>
+        public static string OnlyAdminCanManagePrivilegedRoles {
+            get {
+                return ResourceManager.GetString("OnlyAdminCanManagePrivilegedRoles", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Não é possível remover a função Administrador do último administrador..
+        /// </summary>
+        public static string CannotRemoveLastAdmin {
+            get {
+                return ResourceManager.GetString("CannotRemoveLastAdmin", resourceCulture);
+            }
+        }
     }
 }

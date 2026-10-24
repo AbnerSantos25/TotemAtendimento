@@ -58,6 +58,27 @@ namespace Totem.Application.Services.IdentityServices
 				.IsTrue(roles is null || roles.All(r => Enum.IsDefined(r)), Errors.InvalidRole)
 				.Apply();
 
+		// Admin passa por qualquer [Authorize] (AdminBypassAuthorizationHandler) e System e a conta do totem.
+		private static readonly string[] PrivilegedRoles = [nameof(Role.Admin), nameof(Role.System)];
+
+		/// <summary>
+		/// So um Admin atribui ou remove Admin/System, ou mexe nos papeis de outro Admin; e nunca deixa o sistema sem Admin.
+		/// Recebe fatos ja buscados pelo service, para a regra ser testavel sem UserManager.
+		/// </summary>
+		public static Contract AllowedChangeRoles(bool callerIsAdmin, IReadOnlyCollection<string> currentRoles,
+			IReadOnlyCollection<string> requestedRoles, bool targetIsLastAdmin)
+		{
+			var changedRoles = currentRoles.Except(requestedRoles).Union(requestedRoles.Except(currentRoles));
+			var touchesPrivileged = changedRoles.Any(PrivilegedRoles.Contains);
+			var targetIsAdmin = currentRoles.Contains(nameof(Role.Admin));
+			var removesAdmin = targetIsAdmin && !requestedRoles.Contains(nameof(Role.Admin));
+
+			return new Contract().Requires()
+				.IsTrue(callerIsAdmin || (!touchesPrivileged && !targetIsAdmin), Errors.OnlyAdminCanManagePrivilegedRoles)
+				.IsFalse(removesAdmin && targetIsLastAdmin, Errors.CannotRemoveLastAdmin)
+				.Apply();
+		}
+
 		public static Contract AllowedSetQueuePermissions(IReadOnlyCollection<Guid>? queueIds) =>
 			new Contract().Requires()
 				.IsTrue(queueIds is not null, Errors.RequiredField)

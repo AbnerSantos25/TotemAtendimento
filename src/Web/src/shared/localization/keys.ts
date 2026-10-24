@@ -96,6 +96,8 @@ export const Errors = {
   "UnableCallPassword": "errors:UnableCallPassword",
   "UnableServePassword": "errors:UnableServePassword",
   "InvalidRole": "errors:InvalidRole",
+  "OnlyAdminCanManagePrivilegedRoles": "errors:OnlyAdminCanManagePrivilegedRoles",
+  "CannotRemoveLastAdmin": "errors:CannotRemoveLastAdmin",
 } as const;
 
 export const Labels = {

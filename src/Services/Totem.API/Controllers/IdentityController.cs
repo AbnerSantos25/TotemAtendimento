@@ -93,7 +93,7 @@ namespace Totem.API.Controllers
         [HttpPost("assign-roles")]
         public async Task<ActionResult> UpdateUserRolesAsync([FromBody] AssignRolesRequest request)
         {
-            var result = await _identityService.UpdateUserRolesAsync(request);
+            var result = await _identityService.UpdateUserRolesAsync(request, User);
 
             return CustomResponse(result);
         }

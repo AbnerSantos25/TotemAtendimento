@@ -294,9 +294,8 @@ namespace Totem.Application.Services.IdentityServices
 
 		}
 
-		public async Task<Result> UpdateUserRolesAsync(AssignRolesRequest request)
+		public async Task<Result> UpdateUserRolesAsync(AssignRolesRequest request, ClaimsPrincipal caller)
 		{
-            //TODO: Garantir que a role Admin e System não sejam atribuidas apenas por admins, manager não pode se atribuir ou atribuir a outras pessoas essas duas roles.
 			var contract = IdentityRequestValidation.AllowedAssignRoles(request.Roles);
 			if (!contract.IsValid)
 				return Unsuccessful(contract);
@@ -308,6 +307,17 @@ namespace Totem.Application.Services.IdentityServices
 
 			var currentRoles = await _userManager.GetRolesAsync(user);
 			var requestedRoles = request.Roles.Select(r => r.ToString()).Distinct().ToList();
+
+			// So consulta os admins quando o pedido tira o Admin do alvo.
+			var targetIsLastAdmin = currentRoles.Contains(nameof(Role.Admin))
+				&& !requestedRoles.Contains(nameof(Role.Admin))
+				&& (await _userManager.GetUsersInRoleAsync(nameof(Role.Admin))).Count == 1;
+
+			var rolesContract = IdentityRequestValidation.AllowedChangeRoles(
+				caller.IsInRole(nameof(Role.Admin)), currentRoles.ToList(), requestedRoles, targetIsLastAdmin);
+			if (!rolesContract.IsValid)
+				return Unsuccessful(rolesContract);
+
 			var rolesToAdd = requestedRoles.Except(currentRoles).ToList();
 			var rolesToRemove = currentRoles.Except(requestedRoles).ToList();
 
@@ -336,6 +346,9 @@ namespace Totem.Application.Services.IdentityServices
 					return Unsuccessful();
 				}
 			}
+
+			// O JWT leva os papeis: girar o stamp faz o papel tirado deixar de valer na proxima requisicao do alvo.
+			await _userManager.UpdateSecurityStampAsync(user);
 
 			return Successful();
 		}

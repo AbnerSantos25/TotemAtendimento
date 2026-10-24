@@ -13,7 +13,7 @@ namespace Totem.Application.Services.IdentityServices
 		Task<(Result Result, AuthResult Data)> RegisterUserAsync(RegisterUserView registerUserView);
 		Task<Result> ChangePasswordAsync(Guid userId, ChangePasswordRequest request);
 		Task<Result> UpdateEmailAsync(Guid userId, UpdateEmailRequest request);
-		Task<Result> UpdateUserRolesAsync(AssignRolesRequest request);
+		Task<Result> UpdateUserRolesAsync(AssignRolesRequest request, ClaimsPrincipal caller);
 		Task<(Result Result, AuthResult Data)> LoginUserAsync(LoginUserView loginUserView);
 		Task<Result> InactiveUser(Guid userId, ClaimsPrincipal caller);
 		Task<Result> ActiveUser(Guid userId, ClaimsPrincipal caller);

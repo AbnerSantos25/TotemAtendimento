@@ -94,6 +94,44 @@ public class IdentityRequestValidationTests
                 "Senha@1")));
     }
 
+    private static string[] ChangeRoles(bool callerIsAdmin, string[] current, string[] requested, bool targetIsLastAdmin = false) =>
+        Messages(IdentityRequestValidation.AllowedChangeRoles(callerIsAdmin, current, requested, targetIsLastAdmin));
+
+    private const string Admin = nameof(Role.Admin), System = nameof(Role.System), Manager = nameof(Role.Manager), User = nameof(Role.User);
+
+    [Theory(DisplayName = "Manager não atribui nem remove Admin/System, nem mexe nos papéis de um Admin")]
+    [InlineData(new[] { Manager }, new[] { Manager, Admin })]   // dar Admin (a si mesmo ou a outro)
+    [InlineData(new[] { User }, new[] { User, System })]        // dar System
+    [InlineData(new[] { Admin }, new[] { User })]               // tirar Admin de um admin
+    [InlineData(new[] { Admin }, new[] { Admin, Manager })]     // mexer num admin sem tocar no Admin
+    [InlineData(new[] { System }, new[] { User })]              // tirar System da conta do totem
+    public void AllowedChangeRoles_ManagerTouchingPrivileged_IsRejected(string[] current, string[] requested)
+    {
+        Assert.Equal(new[] { Errors.OnlyAdminCanManagePrivilegedRoles }, ChangeRoles(callerIsAdmin: false, current, requested));
+    }
+
+    [Fact(DisplayName = "Manager gerencia User e Manager de quem não é Admin")]
+    public void AllowedChangeRoles_ManagerOnRegularUser_IsAllowed()
+    {
+        Assert.Empty(ChangeRoles(callerIsAdmin: false, [User], [Manager]));
+        Assert.Empty(ChangeRoles(callerIsAdmin: false, [Manager], [User]));
+    }
+
+    [Fact(DisplayName = "Admin atribui e remove Admin/System")]
+    public void AllowedChangeRoles_Admin_IsAllowed()
+    {
+        Assert.Empty(ChangeRoles(callerIsAdmin: true, [Manager], [Manager, Admin]));
+        Assert.Empty(ChangeRoles(callerIsAdmin: true, [User], [System]));
+        Assert.Empty(ChangeRoles(callerIsAdmin: true, [Admin], [Manager], targetIsLastAdmin: false));
+    }
+
+    [Fact(DisplayName = "Ninguém tira o Admin do último administrador")]
+    public void AllowedChangeRoles_LastAdmin_CannotLoseAdmin()
+    {
+        Assert.Equal(new[] { Errors.CannotRemoveLastAdmin }, ChangeRoles(callerIsAdmin: true, [Admin], [Manager], targetIsLastAdmin: true));
+        Assert.Empty(ChangeRoles(callerIsAdmin: true, [Admin], [Admin, Manager], targetIsLastAdmin: true));
+    }
+
     [Fact(DisplayName = "Papéis existentes passam")]
     public void AllowedAssignRoles_WhenValid_ShouldPass()
     {
