@@ -69,7 +69,7 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
     const signOut = async (): Promise<void> => {
         if (user) {
             try {
-                await authService.logoutAsync(user.id);
+                await authService.logoutAsync();
             } catch (error) {
                 console.error("Erro ao revogar token no logout:", error);
             }

@@ -98,9 +98,12 @@ namespace Totem.API.Controllers
             return CustomResponse(result);
         }
 
-        [HttpPost("logout/{userId}")]
-        public async Task<ActionResult> Logout(Guid userId)
+        [HttpPost("logout")]
+        public async Task<ActionResult> Logout()
         {
+            if (User.GetUserId() is not Guid userId)
+                return Unauthorized();
+
             var result = await _identityService.LogoutAsync(userId);
 
             ClearAuthCookies();

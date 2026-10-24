@@ -9,8 +9,8 @@ class AuthService extends BaseService implements IAuthService {
         return await this.PostAsync<AuthResult, LoginRequest>('/totem/identity/login', credentials, false);
     }
 
-    public async logoutAsync(userId: string): Promise<ServiceResult<void>> {
-        return await this.PostAsync<void, null>(`/totem/identity/logout/${userId}`, null);
+    public async logoutAsync(): Promise<ServiceResult<void>> {
+        return await this.PostAsync<void, null>('/totem/identity/logout', null);
     }
 
     public async getMeAsync(): Promise<ServiceResult<UserView>> {
