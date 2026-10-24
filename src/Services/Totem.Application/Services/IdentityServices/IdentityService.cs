@@ -192,7 +192,6 @@ namespace Totem.Application.Services.IdentityServices
 
             user.InactiveUser();
 
-            await _userManager.SetTwoFactorEnabledAsync(user, true);
             await _userManager.SetLockoutEndDateAsync(user, DateTimeOffset.MaxValue);
 
             var updateResult = await _userManager.UpdateAsync(user);
@@ -223,7 +222,9 @@ namespace Totem.Application.Services.IdentityServices
 
             user.ActiveUser();
 
-            await _userManager.SetTwoFactorEnabledAsync(user, true);
+            // O app nao tem tela de segundo fator: com 2FA ligado o login cai em TwoFactorRequired e o usuario
+            // reativado nunca mais entra. Desligar aqui tambem conserta quem foi reativado com esse defeito.
+            await _userManager.SetTwoFactorEnabledAsync(user, false);
             await _userManager.SetLockoutEndDateAsync(user, DateTimeOffset.UtcNow);
 
             var updateResult = await _userManager.UpdateAsync(user);
