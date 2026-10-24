@@ -63,6 +63,13 @@ namespace Totem.Application.Services.IdentityServices
                 claims.Add(new Claim(ClaimTypes.Role, role));
             }
 
+            // O stamp gira ao inativar, mudar papeis ou trocar a senha, e o IsSessionValidAsync recusa o token antigo.
+            // Usuario antigo pode nao ter stamp, e o GetSecurityStampAsync lanca com stamp nulo.
+            if (string.IsNullOrEmpty(user.SecurityStamp))
+                await _userManager.UpdateSecurityStampAsync(user);
+
+            claims.Add(new Claim(_userManager.Options.ClaimsIdentity.SecurityStampClaimType, await _userManager.GetSecurityStampAsync(user)));
+
             var key = new SymmetricSecurityKey(Encoding.ASCII.GetBytes(_jwtSettings.Secret));
             var creds = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
 
@@ -347,6 +354,18 @@ namespace Totem.Application.Services.IdentityServices
                 return false;
 
             return true;
+        }
+
+        // ponytail: 1 busca por PK a cada requisicao autenticada; se pesar, IMemoryCache com TTL curto e descarte ao girar o stamp.
+        public async Task<bool> IsSessionValidAsync(ClaimsPrincipal principal)
+        {
+            if (principal.GetUserId() is not Guid userId)
+                return false;
+
+            var tokenStamp = principal.FindFirstValue(_userManager.Options.ClaimsIdentity.SecurityStampClaimType);
+            var user = await _userManager.FindByIdAsync(userId.ToString());
+
+            return user is { IsActive: true } && tokenStamp is not null && user.SecurityStamp == tokenStamp;
         }
                 
         public async Task<Result> LogoutAsync(Guid userId)

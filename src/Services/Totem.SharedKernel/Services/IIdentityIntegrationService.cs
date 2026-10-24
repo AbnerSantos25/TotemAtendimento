@@ -1,8 +1,12 @@
-﻿namespace Totem.SharedKernel.Services
+﻿using System.Security.Claims;
+
+namespace Totem.SharedKernel.Services
 {
-	public interface IIdentityIntegrationService 
+	public interface IIdentityIntegrationService
 	{
 		Task<bool> ExistsUser(Guid userId);
+		/// <summary>A sessao do JWT ainda vale: o usuario existe, esta ativo e o security stamp do token e o atual.</summary>
+		Task<bool> IsSessionValidAsync(ClaimsPrincipal principal);
 		Task<(Result Result, string Data)> GenerateJwtTokenAsync(Guid userId);
 	}
 }
