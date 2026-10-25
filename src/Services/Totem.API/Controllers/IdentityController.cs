@@ -119,7 +119,12 @@ namespace Totem.API.Controllers
             if (User.GetUserId() is not Guid userId)
                 return Unauthorized();
 
-			return CustomResponse(await _identityService.ChangePasswordAsync(userId, request));
+            // Trocar a senha encerra todas as sessoes, inclusive esta: o usuario entra de novo com a senha nova.
+            var result = await _identityService.ChangePasswordAsync(userId, request);
+            if (result.Success)
+                ClearAuthCookies();
+
+			return CustomResponse(result);
 		}
 
         [Authorize(Roles = nameof(Role.Manager))]

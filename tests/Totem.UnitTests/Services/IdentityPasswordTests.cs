@@ -3,9 +3,11 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Options;
 using Moq;
 using Totem.Application.Services.IdentityServices;
+using Totem.Common.Data;
 using Totem.Common.Domain.Notification;
 using Totem.Common.Extension;
 using Totem.Common.Localization.Resources;
+using Totem.Domain.Aggregates.RefreshTokenAggregate;
 using Totem.Domain.Aggregates.UserAggregate;
 using Totem.Domain.Models.IdentityModels;
 using SignInResult = Microsoft.AspNetCore.Identity.SignInResult;
@@ -20,6 +22,8 @@ public class IdentityPasswordTests
 
     private readonly Mock<SignInManager<User>> _signInManager;
 
+    private readonly Mock<IRefreshTokenRepository> _refreshTokens = new();
+
     private readonly User _user = new("Ana Souza", "ana@exemplo.com");
 
     private readonly ChangePasswordRequest _changePassword = new() { OldPassword = "Errada@1", NewPassword = "Nova@123", ConfirmNewPassword = "Nova@123" };
@@ -31,7 +35,7 @@ public class IdentityPasswordTests
     }
 
     private IdentityService Sut() =>
-        new(Mock.Of<INotificator>(), _userManager.Object, _signInManager.Object, Options.Create(new JwtSettings()), null!, null!, null!);
+        new(Mock.Of<INotificator>(), _userManager.Object, _signInManager.Object, Options.Create(new JwtSettings()), null!, null!, _refreshTokens.Object);
 
     private void CurrentPasswordCheck(string password, SignInResult result) =>
         _signInManager.Setup(m => m.CheckPasswordSignInAsync(_user, password, true)).ReturnsAsync(result);
@@ -57,6 +61,24 @@ public class IdentityPasswordTests
 
         Assert.Equal(new[] { Errors.UserTemporarilyBlocked }, result.GetNotifications().Select(n => n.Message));
         _userManager.Verify(m => m.ChangePasswordAsync(It.IsAny<User>(), It.IsAny<string>(), It.IsAny<string>()), Times.Never);
+    }
+
+    [Fact(DisplayName = "Troca de senha revoga os refresh tokens: todos os dispositivos caem, o invasor incluído")]
+    public async Task ChangePassword_WhenSucceeded_RevokesRefreshTokens()
+    {
+        var activeToken = new RefreshToken(Guid.NewGuid(), _user.Id, DateTime.UtcNow.AddHours(8), false);
+        var unitOfWork = new Mock<IUnitOfWork>();
+        unitOfWork.Setup(u => u.CommitAsync()).ReturnsAsync(true);
+        _refreshTokens.Setup(r => r.GetByUserIdAsync(_user.Id)).ReturnsAsync([activeToken]);
+        _refreshTokens.Setup(r => r.UnitOfWork).Returns(unitOfWork.Object);
+        CurrentPasswordCheck(_changePassword.OldPassword, SignInResult.Success);
+        _userManager.Setup(m => m.ChangePasswordAsync(_user, _changePassword.OldPassword, _changePassword.NewPassword)).ReturnsAsync(IdentityResult.Success);
+
+        var result = await Sut().ChangePasswordAsync(_user.Id, _changePassword);
+
+        Assert.True(result.Success);
+        Assert.True(activeToken.Revoked);
+        unitOfWork.Verify(u => u.CommitAsync(), Times.Once);
     }
 
     [Fact(DisplayName = "Conta bloqueada por tentativas não troca o e-mail")]

@@ -263,6 +263,10 @@ namespace Totem.Application.Services.IdentityServices
                 return Unsuccessful();
             }
 
+            // O stamp girou e o JWT em uso cai, mas o refresh renovaria a sessao: revogar tira todos os dispositivos, o invasor incluido.
+            if (!await RevokeRefreshTokensAsync(userId))
+                return Unsuccessful(Errors.ErrorSavingDatabase);
+
             return Successful();
         }
 

@@ -42,7 +42,7 @@ const changePasswordSchema = z
 type ChangePasswordFormValues = z.infer<typeof changePasswordSchema>;
 
 export const ChangePasswordDialog = () => {
-  const { user } = useAuth();
+  const { user, signOut } = useAuth();
   const [isOpen, setIsOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -63,9 +63,11 @@ export const ChangePasswordDialog = () => {
       const result = await userService.changePasswordAsync(values);
 
       if (result.success) {
-        toast.success("Senha alterada com sucesso!");
+        // O backend encerrou todas as sessões da conta, inclusive esta.
+        toast.success("Senha alterada. Entre novamente com a nova senha.");
         setIsOpen(false);
         form.reset();
+        await signOut();
       } else {
         toast.error(result.error?.message || "Erro ao alterar senha.");
       }
