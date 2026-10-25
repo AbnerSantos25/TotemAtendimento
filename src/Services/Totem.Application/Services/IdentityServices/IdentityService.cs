@@ -250,6 +250,9 @@ namespace Totem.Application.Services.IdentityServices
             if (user == null)
                 return Unsuccessful(Errors.UserNotFound);
 
+            if (await CheckCurrentPasswordAsync(user, request.OldPassword) is string passwordError)
+                return Unsuccessful(passwordError);
+
             var result = await _userManager.ChangePasswordAsync(user, request.OldPassword, request.NewPassword);
 
             if (!result.Succeeded)
@@ -273,9 +276,8 @@ namespace Totem.Application.Services.IdentityServices
             if (user == null)
                 return Unsuccessful(Errors.UserNotFound);
 
-            var passwordValid = await _userManager.CheckPasswordAsync(user, request.Password);
-            if (!passwordValid)
-                return Unsuccessful(Errors.IncorrectUsernamePassword);
+            if (await CheckCurrentPasswordAsync(user, request.Password) is string passwordError)
+                return Unsuccessful(passwordError);
 
             // O login procura pelo UserName, que nasce igual ao e-mail; o UpdateAsync barra UserName repetido.
             user.UserName = request.NewEmail;
@@ -293,6 +295,16 @@ namespace Totem.Application.Services.IdentityServices
             return Successful();
 
 		}
+
+        // Mesmo contador e bloqueio do login: sem isso, trocar senha ou e-mail vira um jeito de testar senhas sem limite.
+        private async Task<string?> CheckCurrentPasswordAsync(User user, string password)
+        {
+            var result = await _signInManager.CheckPasswordSignInAsync(user, password, lockoutOnFailure: true);
+            if (result.Succeeded)
+                return null;
+
+            return result.IsLockedOut ? Errors.UserTemporarilyBlocked : Errors.IncorrectPassword;
+        }
 
 		public async Task<Result> UpdateUserRolesAsync(AssignRolesRequest request, ClaimsPrincipal caller)
 		{

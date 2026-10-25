@@ -408,4 +408,7 @@
   <data name="CannotRemoveLastAdmin" xml:space="preserve">
     <value>Não é possível remover a função Administrador do último administrador.</value>
   </data>
+  <data name="IncorrectPassword" xml:space="preserve">
+    <value>Senha incorreta.</value>
+  </data>
 </root>

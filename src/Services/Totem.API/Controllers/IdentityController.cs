@@ -112,10 +112,13 @@ namespace Totem.API.Controllers
         }
 
 		[Authorize(Roles = $"{nameof(Role.User)},{nameof(Role.Manager)}")]
-		[HttpPost("user/{userId}/change-password")]
+		[HttpPost("user/change-password")]
         [EnableRateLimiting("Mutation")]
-		public async Task<ActionResult> ChangePassword([FromRoute] Guid userId, [FromBody] ChangePasswordRequest request)
+		public async Task<ActionResult> ChangePassword([FromBody] ChangePasswordRequest request)
 		{
+            if (User.GetUserId() is not Guid userId)
+                return Unauthorized();
+
 			return CustomResponse(await _identityService.ChangePasswordAsync(userId, request));
 		}
 

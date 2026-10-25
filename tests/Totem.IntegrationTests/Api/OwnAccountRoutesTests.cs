@@ -2,6 +2,8 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
 using System.Net;
+using System.Text;
+using System.Text.Json;
 using Totem.IntegrationTests.Infrastructure;
 
 namespace Totem.IntegrationTests.Api;
@@ -43,4 +45,28 @@ public class OwnAccountRoutesTests : IClassFixture<WebApplicationFactory<Program
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }
+
+    [Fact(DisplayName = "Troca de senha com id na rota não existe mais (trocava a senha de outra conta)")]
+    public async Task ChangePassword_WithUserIdInRoute_ShouldReturn404()
+    {
+        var response = await CreateClient("10.0.0.212", "User").PostAsync(
+            $"/api/totem/identity/user/{Guid.NewGuid()}/change-password", Json(new { }));
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+    }
+
+    [Fact(DisplayName = "Troca de senha da própria conta valida a entrada antes de tocar no banco")]
+    public async Task ChangePassword_OwnAccount_WithEmptyBody_ShouldReturn400()
+    {
+        var response = await CreateClient("10.0.0.213", "User").PostAsync("/api/totem/identity/user/change-password", Json(new { }));
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        using var body = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        Assert.Equal(
+            new[] { "O campo Senha Atual é obrigatório.", "O campo Nova Senha é obrigatório." },
+            body.RootElement.GetProperty("errors").EnumerateArray().Select(e => e.GetString()));
+    }
+
+    private static StringContent Json(object value) =>
+        new(JsonSerializer.Serialize(value), Encoding.UTF8, "application/json");
 }

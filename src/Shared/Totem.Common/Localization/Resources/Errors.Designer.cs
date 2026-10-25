@@ -563,5 +563,14 @@ namespace Totem.Common.Localization.Resources {
                 return ResourceManager.GetString("CannotRemoveLastAdmin", resourceCulture);
             }
         }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Senha incorreta..
+        /// </summary>
+        public static string IncorrectPassword {
+            get {
+                return ResourceManager.GetString("IncorrectPassword", resourceCulture);
+            }
+        }
     }
 }

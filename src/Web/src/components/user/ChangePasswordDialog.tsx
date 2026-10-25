@@ -60,7 +60,7 @@ export const ChangePasswordDialog = () => {
 
     setIsSubmitting(true);
     try {
-      const result = await userService.changePasswordAsync(user.id, values);
+      const result = await userService.changePasswordAsync(values);
 
       if (result.success) {
         toast.success("Senha alterada com sucesso!");

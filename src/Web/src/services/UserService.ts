@@ -37,8 +37,8 @@ export class UserService extends BaseService implements IUserService {
         return this.PostAsync<void, UpdateUserRolesRequest>(`${this.basePath}/assign-roles`, request, true);
     }
 
-    public async changePasswordAsync(userId: string, request: ChangePasswordRequest): Promise<ServiceResult<void>> {
-        return this.PostAsync<void, ChangePasswordRequest>(`${this.basePath}/user/${userId}/change-password`, request, true);
+    public async changePasswordAsync(request: ChangePasswordRequest): Promise<ServiceResult<void>> {
+        return this.PostAsync<void, ChangePasswordRequest>(`${this.basePath}/user/change-password`, request, true);
     }
 
     public async getUserQueuePermissionsAsync(userId: string): Promise<ServiceResult<string[]>> {
