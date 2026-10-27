@@ -11,9 +11,6 @@ namespace Totem.API.Controllers
     [Route("api/totem/[controller]")]
     public class RefreshTokenController : MainController
     {
-        // O cookie do refresh token so trafega para este controller.
-        public const string CookiePath = "/api/totem/RefreshToken";
-
         private readonly IRefreshTokenService _refreshTokenService;
         private readonly IWebHostEnvironment _environment;
         private readonly JwtSettings _jwtSettings;
@@ -46,28 +43,7 @@ namespace Totem.API.Controllers
 
             if (!result.result.Success) return CustomResponse(result.result);
 
-            // Fora de Development os cookies de sessao so trafegam sobre HTTPS.
-            var secure = !_environment.IsDevelopment();
-
-            Response.Cookies.Append("access_token", result.data.Jwt, new CookieOptions
-            {
-                HttpOnly = true,
-                Secure = secure,
-                SameSite = SameSiteMode.Lax,
-                Expires = DateTimeOffset.UtcNow.AddHours(1)
-            });
-            // Ate esta versao o refresh gravava o cookie na raiz. O navegador manda os dois e o ASP.NET le o da raiz,
-            // entao um cookie antigo e revogado escondia o novo. O Delete vem antes: ele tambem tira da resposta o
-            // Set-Cookie de mesmo nome gravado antes. Pode sair quando nenhum navegador tiver mais o da raiz (8h).
-            Response.Cookies.Delete("refresh_token", new CookieOptions { HttpOnly = true, Secure = secure, SameSite = SameSiteMode.Lax });
-            Response.Cookies.Append("refresh_token", result.data.RefreshToken.ToString(), new CookieOptions
-            {
-                HttpOnly = true,
-                Secure = secure,
-                SameSite = SameSiteMode.Lax,
-                Expires = DateTimeOffset.UtcNow.AddHours(_jwtSettings.RefreshTokenExpirationHours),
-                Path = CookiePath
-            });
+            AuthCookies.Write(Response, result.data.Jwt, result.data.RefreshToken, userId: null, _jwtSettings, secure: !_environment.IsDevelopment());
 
             return CustomResponse((result.result, result.data.UserView));
         }

@@ -44,7 +44,7 @@ namespace Totem.API.Controllers
             var result = await _identityService.LoginUserAsync(loginUser);
             if (!result.Result.Success) return CustomResponse(result.Result);
 
-            SetAuthCookies(result.Data.Jwt, result.Data.RefreshToken, result.Data.UserView.Id!.Value);
+            AuthCookies.Write(Response, result.Data.Jwt, result.Data.RefreshToken, result.Data.UserView.Id!.Value, _jwtSettings, SecureCookies);
             return CustomResponse((result.Result, result.Data));
         }
 
@@ -106,7 +106,7 @@ namespace Totem.API.Controllers
 
             var result = await _identityService.LogoutAsync(userId);
 
-            ClearAuthCookies();
+            AuthCookies.Clear(Response, SecureCookies);
 
             return CustomResponse(result);
         }
@@ -122,7 +122,7 @@ namespace Totem.API.Controllers
             // Trocar a senha encerra todas as sessoes, inclusive esta: o usuario entra de novo com a senha nova.
             var result = await _identityService.ChangePasswordAsync(userId, request);
             if (result.Success)
-                ClearAuthCookies();
+                AuthCookies.Clear(Response, SecureCookies);
 
 			return CustomResponse(result);
 		}
@@ -141,56 +141,7 @@ namespace Totem.API.Controllers
             return CustomResponse(await permissionService.SetPermissionsAsync(userId, request));
         }
 
-        private void SetAuthCookies(string jwt, Guid refreshToken, Guid userId)
-        {
-            // Fora de Development os cookies de sessao so trafegam sobre HTTPS.
-            var secure = !_environment.IsDevelopment();
-
-            // Os cookies de renovacao acompanham o prazo do refresh token: um cookie
-            // que sobrevive ao token so produz 401 depois de o usuario achar que segue logado.
-            var sessionExpiry = DateTimeOffset.UtcNow.AddHours(_jwtSettings.RefreshTokenExpirationHours);
-
-            var cookieOptions = new CookieOptions
-            {
-                HttpOnly = true,
-                Secure = secure,
-                SameSite = SameSiteMode.Lax,
-                Expires = DateTimeOffset.UtcNow.AddHours(1)
-            };
-
-            var refreshOptions = new CookieOptions
-            {
-                HttpOnly = true,
-                Secure = secure,
-                SameSite = SameSiteMode.Lax,
-                Expires = sessionExpiry,
-                Path = RefreshTokenController.CookiePath
-            };
-
-            var userIdOptions = new CookieOptions
-            {
-                HttpOnly = true,
-                Secure = secure,
-                SameSite = SameSiteMode.Lax,
-                Expires = sessionExpiry
-            };
-
-            Response.Cookies.Append("access_token", jwt, cookieOptions);
-            // Apaga o cookie antigo da raiz (ver RefreshTokenController) antes de gravar o novo.
-            Response.Cookies.Delete("refresh_token", new CookieOptions { HttpOnly = true, Secure = secure, SameSite = SameSiteMode.Lax });
-            Response.Cookies.Append("refresh_token", refreshToken.ToString(), refreshOptions);
-            Response.Cookies.Append("user_id", userId.ToString(), userIdOptions);
-        }
-
-        private void ClearAuthCookies()
-        {
-            var options = new CookieOptions { HttpOnly = true, Secure = !_environment.IsDevelopment(), SameSite = SameSiteMode.Lax };
-
-            Response.Cookies.Delete("access_token", options);
-            Response.Cookies.Delete("user_id", options);
-            // A raiz antes do path restrito: o Delete tira da resposta os Set-Cookie de mesmo nome com o path dele.
-            Response.Cookies.Delete("refresh_token", options);
-            Response.Cookies.Delete("refresh_token", new CookieOptions { HttpOnly = true, Secure = options.Secure, SameSite = SameSiteMode.Lax, Path = RefreshTokenController.CookiePath });
-        }
+        // Fora de Development os cookies de sessao so trafegam sobre HTTPS.
+        private bool SecureCookies => !_environment.IsDevelopment();
 	}
 }
