@@ -25,7 +25,11 @@ namespace Totem.API.Controllers
             _jwtSettings = jwtSettings.Value;
         }
 
+        // Fora do anti-CSRF: o token anti-CSRF fica preso ao usuario logado e o refresh chega anonimo (JWT vencido),
+        // entao a validacao sempre falhava. Sem risco: os cookies SameSite=Lax nao vao em POST de outro site, o CORS
+        // impede ler a resposta, e um refresh forjado so renovaria a sessao da propria vitima.
         [AllowAnonymous]
+        [IgnoreAntiforgeryToken]
         [HttpPost("refresh")]
         public async Task<IActionResult> RefreshToken()
         {

@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
 using Microsoft.Extensions.DependencyInjection;
+using Totem.Common.API.Extensions;
 
 namespace Totem.Common.API.Filters
 {
@@ -34,8 +35,14 @@ namespace Totem.Common.API.Filters
 
             // 2b. Ignorar se for um cliente mobile nativo (ex: login, que não tem token ainda)
             // Apps nativos não são vulneráveis a CSRF pois não usam cookies automáticos.
-            if (request.Headers.TryGetValue("X-Client-Type", out var clientType) &&
-                clientType.ToString().Equals("mobile", StringComparison.OrdinalIgnoreCase))
+            if (request.IsMobileClient())
+            {
+                await next();
+                return;
+            }
+
+            // 2c. Ignorar as ações marcadas com [IgnoreAntiforgeryToken] (ex: refresh da sessão)
+            if (context.ActionDescriptor.EndpointMetadata.OfType<IgnoreAntiforgeryTokenAttribute>().Any())
             {
                 await next();
                 return;
