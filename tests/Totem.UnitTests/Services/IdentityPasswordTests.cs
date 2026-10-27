@@ -81,6 +81,50 @@ public class IdentityPasswordTests
         unitOfWork.Verify(u => u.CommitAsync(), Times.Once);
     }
 
+    private LoginUserView Login(string password) => new() { Email = _user.Email!, Password = password };
+
+    private void VerifyNoIdentityCookie()
+    {
+        _signInManager.Verify(m => m.PasswordSignInAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<bool>(), It.IsAny<bool>()), Times.Never);
+        _signInManager.Verify(m => m.SignInAsync(It.IsAny<User>(), It.IsAny<bool>(), It.IsAny<string>()), Times.Never);
+    }
+
+    [Fact(DisplayName = "Login com senha errada conta tentativa e não grava o cookie do Identity")]
+    public async Task Login_WhenPasswordWrong_CountsAttemptWithoutIdentityCookie()
+    {
+        _userManager.Setup(m => m.FindByNameAsync(_user.Email!)).ReturnsAsync(_user);
+        CurrentPasswordCheck("Errada@1", SignInResult.Failed);
+
+        var result = await Sut().LoginUserAsync(Login("Errada@1"));
+
+        Assert.Equal(new[] { Errors.IncorrectUsernamePassword }, result.Result.GetNotifications().Select(n => n.Message));
+        _signInManager.Verify(m => m.CheckPasswordSignInAsync(_user, "Errada@1", true), Times.Once);
+        VerifyNoIdentityCookie();
+    }
+
+    [Fact(DisplayName = "Login de conta bloqueada por tentativas é recusado")]
+    public async Task Login_WhenLockedOut_ReturnsBlocked()
+    {
+        _userManager.Setup(m => m.FindByNameAsync(_user.Email!)).ReturnsAsync(_user);
+        CurrentPasswordCheck("Senha@1", SignInResult.LockedOut);
+
+        var result = await Sut().LoginUserAsync(Login("Senha@1"));
+
+        Assert.Equal(new[] { Errors.UserTemporarilyBlocked }, result.Result.GetNotifications().Select(n => n.Message));
+        VerifyNoIdentityCookie();
+    }
+
+    [Fact(DisplayName = "Login com e-mail inexistente responde como senha errada, sem revelar se a conta existe")]
+    public async Task Login_WhenUserUnknown_ReturnsIncorrectCredentials()
+    {
+        _userManager.Setup(m => m.FindByNameAsync(It.IsAny<string>())).ReturnsAsync((User?)null);
+
+        var result = await Sut().LoginUserAsync(Login("Senha@1"));
+
+        Assert.Equal(new[] { Errors.IncorrectUsernamePassword }, result.Result.GetNotifications().Select(n => n.Message));
+        _signInManager.Verify(m => m.CheckPasswordSignInAsync(It.IsAny<User>(), It.IsAny<string>(), It.IsAny<bool>()), Times.Never);
+    }
+
     [Fact(DisplayName = "Conta bloqueada por tentativas não troca o e-mail")]
     public async Task UpdateEmail_WhenLockedOut_ReturnsBlocked()
     {

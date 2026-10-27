@@ -10,7 +10,7 @@ namespace Totem.Application.Services.IdentityServices
 	{
 		Task<(Result Result, string Data)> GenerateJwtTokenAsync(User user);
 		Task<(Result Result, List<UserSummary> data)> GetListUserAsync();
-		Task<(Result Result, AuthResult Data)> RegisterUserAsync(RegisterUserView registerUserView);
+		Task<(Result Result, UserView Data)> RegisterUserAsync(RegisterUserView registerUserView);
 		Task<Result> ChangePasswordAsync(Guid userId, ChangePasswordRequest request);
 		Task<Result> UpdateEmailAsync(Guid userId, UpdateEmailRequest request);
 		Task<Result> UpdateUserRolesAsync(AssignRolesRequest request, ClaimsPrincipal caller);

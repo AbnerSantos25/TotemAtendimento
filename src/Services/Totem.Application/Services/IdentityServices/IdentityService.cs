@@ -113,40 +113,39 @@ namespace Totem.Application.Services.IdentityServices
             if (!contract.IsValid)
                 return Unsuccessful<AuthResult>(contract);
 
-            var result = await _signInManager.PasswordSignInAsync(loginUserView.Email, loginUserView.Password, false, true);
-            if (result.Succeeded)
-            {
-                var user = await _userManager.FindByEmailAsync(loginUserView.Email);
-                if (user == null)
-                    return Unsuccessful<AuthResult>(Errors.UserNotFound);
+            // O login so confere a senha: o PasswordSignInAsync tambem gravaria o cookie do Identity, que a API (so JWT)
+            // nao usa. O UserName nasce igual ao e-mail; o PasswordSignInAsync fazia esta mesma busca.
+            var user = await _userManager.FindByNameAsync(loginUserView.Email);
+            if (user == null)
+                return Unsuccessful<AuthResult>(Errors.IncorrectUsernamePassword);
 
-                if(user.IsActive is false)
-                    return Unsuccessful<AuthResult>(Errors.UserInactive);
-
-				var newRefreshToken = Guid.NewGuid();
-                await _mediator.Publish(new SaveRefreshTokenEvent(newRefreshToken, user.Id));
-
-				var jwt = await GenerateJwtTokenAsync(user);
-				var roles = await _userManager.GetRolesAsync(user);
-				var userView = new UserView { Id = user.Id, Email = user.Email, Name = user.FullName, IsActive = user.IsActive, Roles = roles.ToList() };
-
-                return Successful(new AuthResult { Jwt = jwt.Data, RefreshToken = newRefreshToken, UserView = userView });
-            }
-
-            if (result.IsLockedOut)
-            {
+            var signIn = await _signInManager.CheckPasswordSignInAsync(user, loginUserView.Password, lockoutOnFailure: true);
+            if (signIn.IsLockedOut)
                 return Unsuccessful<AuthResult>(Errors.UserTemporarilyBlocked);
-            }
 
-            return Unsuccessful<AuthResult>(Errors.IncorrectUsernamePassword);
+            if (!signIn.Succeeded)
+                return Unsuccessful<AuthResult>(Errors.IncorrectUsernamePassword);
+
+            if (user.IsActive is false)
+                return Unsuccessful<AuthResult>(Errors.UserInactive);
+
+            var newRefreshToken = Guid.NewGuid();
+            await _mediator.Publish(new SaveRefreshTokenEvent(newRefreshToken, user.Id));
+
+            var jwt = await GenerateJwtTokenAsync(user);
+            var roles = await _userManager.GetRolesAsync(user);
+            var userView = new UserView { Id = user.Id, Email = user.Email, Name = user.FullName, IsActive = user.IsActive, Roles = roles.ToList() };
+
+            return Successful(new AuthResult { Jwt = jwt.Data, RefreshToken = newRefreshToken, UserView = userView });
         }
 
-		public async Task<(Result Result, AuthResult Data)> RegisterUserAsync(RegisterUserView registerUserView)
+		// Quem cadastra e o Manager: a conta nova nao ganha sessao (nem cookie, nem tokens na resposta).
+		public async Task<(Result Result, UserView Data)> RegisterUserAsync(RegisterUserView registerUserView)
 		{
             var contract = IdentityRequestValidation.AllowedRegister(
                 registerUserView.FullName, registerUserView.Email, registerUserView.Password, registerUserView.ConfirmPassword);
             if (!contract.IsValid)
-                return Unsuccessful<AuthResult>(contract);
+                return Unsuccessful<UserView>(contract);
 
             var user = new User(registerUserView.FullName, registerUserView.Email);
 
@@ -154,14 +153,7 @@ namespace Totem.Application.Services.IdentityServices
 
             if (result.Succeeded)
             {
-                await _signInManager.SignInAsync(user, false);
-
-                var newRefreshToken = Guid.NewGuid();
-                await _mediator.Publish(new SaveRefreshTokenEvent(newRefreshToken, user.Id));
-
-                var jwt = await GenerateJwtTokenAsync(user);
-
-			var roles = await _userManager.GetRolesAsync(user);
+				var roles = await _userManager.GetRolesAsync(user);
 				var userView = new UserView
 				{
 					Id = user.Id,
@@ -171,14 +163,14 @@ namespace Totem.Application.Services.IdentityServices
 					Roles = roles.ToList()
 				};
 
-                return Successful(new AuthResult { Jwt = jwt.Data, RefreshToken = newRefreshToken, UserView = userView });
+                return Successful(userView);
             }
 
             foreach (var error in result.Errors)
             {
                 Notify(error.Description);
             }
-            return Unsuccessful<AuthResult>();
+            return Unsuccessful<UserView>();
         }
 
         public async Task<Result> InactiveUser(Guid userId, ClaimsPrincipal caller)
@@ -405,8 +397,6 @@ namespace Totem.Application.Services.IdentityServices
         {
             var user = await _userManager.FindByIdAsync(userId.ToString());
             if (user == null) return Unsuccessful(Errors.UserNotFound);
-
-            await _signInManager.SignOutAsync();
 
             if (!await RevokeRefreshTokensAsync(userId))
                 return Unsuccessful(Errors.ErrorSavingDatabase);
