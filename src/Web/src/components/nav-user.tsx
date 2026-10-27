@@ -27,12 +27,14 @@ function NavUser({
   user: {
     name: string
     email: string
-    avatar: string
+    avatar?: string
   }
 }) {
   const { isMobile } = useSidebar()
   const [isDark, setIsDark] = useState(false)
   const { signOut } = useAuth()
+  // Sem foto, o avatar mostra as iniciais do nome (ex.: "Ana Souza" -> "AS").
+  const initials = user.name.split(" ").filter(Boolean).slice(0, 2).map(part => part[0]).join("").toUpperCase()
 
   useEffect(() => {
     setIsDark(document.documentElement.classList.contains('dark'))
@@ -56,7 +58,7 @@ function NavUser({
             >
               <Avatar className="h-8 w-8 rounded-lg">
                 <AvatarImage src={user.avatar} alt={user.name} />
-                <AvatarFallback className="rounded-lg">CN</AvatarFallback>
+                <AvatarFallback className="rounded-lg">{initials}</AvatarFallback>
               </Avatar>
               <div className="grid flex-1 text-left text-sm leading-tight">
                 <span className="truncate font-medium">{user.name}</span>
@@ -76,7 +78,7 @@ function NavUser({
                 <div className="flex items-center gap-2 px-1 py-1.5 text-left text-sm">
                   <Avatar className="h-8 w-8 rounded-lg">
                     <AvatarImage src={user.avatar} alt={user.name} />
-                    <AvatarFallback className="rounded-lg">CN</AvatarFallback>
+                    <AvatarFallback className="rounded-lg">{initials}</AvatarFallback>
                   </Avatar>
                   <div className="grid flex-1 text-left text-sm leading-tight">
                     <span className="truncate font-medium">{user.name}</span>

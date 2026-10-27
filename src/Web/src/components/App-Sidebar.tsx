@@ -18,11 +18,6 @@ import { GetLocalized } from "@/shared/localization/i18n"
 import { Labels } from "@/shared/localization/keys"
 
 const data = {
-  user: {
-    name: "Abner Santos",
-    email: "abner@totem.com",
-    avatar: "https://github.com/shadcn.png", // Temporário
-  },
   teams: [
     {
       name: "Totem Admin",
@@ -87,7 +82,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
         <NavUser user={{
           name: user?.name || GetLocalized(Labels.DefaultUser),
           email: user?.email || "",
-          avatar: user?.profileImageUrl || "https://github.com/shadcn.png"
+          avatar: user?.profileImageUrl
         }} />
       </SidebarFooter>
       <SidebarRail />

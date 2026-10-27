@@ -22,6 +22,8 @@ namespace Totem.API.Configuration
             services.AddAntiforgery(options =>
             {
                 options.HeaderName = "X-XSRF-TOKEN";
+                // O padrao do ASP.NET nao marca o cookie como Secure. Em Development o web fala com a API em http pelo proxy do Vite.
+                options.Cookie.SecurePolicy = environment.IsDevelopment() ? CookieSecurePolicy.SameAsRequest : CookieSecurePolicy.Always;
             });
 
             services.AddCors(options =>
