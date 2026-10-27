@@ -1,5 +1,6 @@
 import React, { createContext, useState, useContext, useEffect } from 'react';
 import { SessionService } from '../services/sessionServices';
+import { BaseService } from '../services/baseService';
 import { UserView } from '../models/commonModels';
 import { AuthData } from '../models/baseServiceModels';
 
@@ -57,6 +58,14 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
 
 
   const signOut = async () => {
+    // Revoga os refresh tokens no servidor; sem isso, o token guardado seguiria valido ate vencer.
+    // Uma falha aqui nao impede o logout local.
+    try {
+      await BaseService.PostAsync<void, null>("/totem/identity/logout", null, true);
+    } catch (error) {
+      console.log("Erro ao revogar a sessão no logout", error);
+    }
+
     try {
       await SessionService.clearSessionAsync();
       setUser(null);
