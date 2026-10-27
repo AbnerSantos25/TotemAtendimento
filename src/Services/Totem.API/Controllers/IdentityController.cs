@@ -5,6 +5,7 @@ using Microsoft.Extensions.Options;
 using Totem.Common.Extension;
 using Totem.Application.Services.IdentityServices;
 using Totem.Common.API.Controller;
+using Totem.Common.API.Extensions;
 using Totem.Common.Domain.Notification;
 using Totem.Common.Enumerations;
 using Totem.Domain.Models.IdentityModels;
@@ -44,8 +45,12 @@ namespace Totem.API.Controllers
             var result = await _identityService.LoginUserAsync(loginUser);
             if (!result.Result.Success) return CustomResponse(result.Result);
 
+            // Os tokens so vao no corpo para o mobile; no web ficam nos cookies HttpOnly, fora do alcance do JavaScript.
+            if (Request.IsMobileClient())
+                return CustomResponse((result.Result, result.Data));
+
             AuthCookies.Write(Response, result.Data.Jwt, result.Data.RefreshToken, result.Data.UserView.Id!.Value, _jwtSettings, SecureCookies);
-            return CustomResponse((result.Result, result.Data));
+            return CustomResponse((result.Result, result.Data.UserView));
         }
 
         [HttpGet("me")]

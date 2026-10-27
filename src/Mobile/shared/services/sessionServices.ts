@@ -8,6 +8,8 @@ const REFRESH_TOKEN_KEY = "newToken";
 const STATUS_KEY = "status";
 const USER_DATA = "userView"
 
+let refreshInFlight: Promise<boolean> | null = null;
+
 export class SessionService {
 
   static async saveAuthDataAsync(authData: AuthData): Promise<void> {
@@ -67,32 +69,35 @@ export class SessionService {
     }
   }
 
-  static async tryRefreshTokenAsync(isRefreshing: boolean): Promise<boolean> {
+  // Chamadas que precisam renovar ao mesmo tempo esperam o mesmo refresh: o backend revoga o refresh token
+  // a cada uso (rotação), e um segundo refresh com o token antigo derrubaria a sessão.
+  static tryRefreshTokenAsync(): Promise<boolean> {
+    refreshInFlight ??= SessionService.refreshTokenAsync().finally(() => { refreshInFlight = null; });
+    return refreshInFlight;
+  }
+
+  private static async refreshTokenAsync(): Promise<boolean> {
     try {
-      if (!isRefreshing) {
-
-        var userData = await AsyncStorage.getItem(USER_DATA);
-        var tokenId = await AsyncStorage.getItem(REFRESH_TOKEN_KEY);
-
-        var user = JSON.parse(userData!) as UserView;
-
-        const response = await BaseService.GetAsync<AuthData>(`/totem/RefreshToken/user/${user.id}/token/${tokenId}`, false);
-
-        if (!response.success) {
-          return false;
-        }
-
-        await SessionService.saveAuthDataAsync(response.data);
-        return true;
-
+      const userData = await AsyncStorage.getItem(USER_DATA);
+      const refreshToken = await AsyncStorage.getItem(REFRESH_TOKEN_KEY);
+      if (!userData || !refreshToken) {
+        return false;
       }
 
-      console.error("Cai no Loop Prevention, do Refresh Token")
-      return false;
+      const user = JSON.parse(userData) as UserView;
 
+      const response = await BaseService.PostAsync<AuthData, { userId: string; refreshToken: string }>(
+        "/totem/RefreshToken/refresh", { userId: user.id, refreshToken }, false);
+
+      if (!response.success) {
+        return false;
+      }
+
+      await SessionService.saveAuthDataAsync(response.data);
+      return true;
     } catch (error) {
-      console.error("Catch Exception:", error);
-      return false
+      console.error("Falha ao renovar a sessão:", error);
+      return false;
     }
   }
 

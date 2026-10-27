@@ -1,8 +1,8 @@
 import type { ServiceResult } from "../../models/baseServiceModels";
-import type { AuthResult, LoginRequest, UserView } from "../../models/AuthModels";
+import type { LoginRequest, UserView } from "../../models/AuthModels";
 
 export interface IAuthService {
-    loginAsync(credentials: LoginRequest): Promise<ServiceResult<AuthResult>>;
+    loginAsync(credentials: LoginRequest): Promise<ServiceResult<UserView>>;
     logoutAsync(): Promise<ServiceResult<void>>;
     getMeAsync(): Promise<ServiceResult<UserView>>;
 }

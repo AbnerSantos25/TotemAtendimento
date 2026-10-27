@@ -63,7 +63,7 @@ export function LoginForm({
           title: GetLocalized(Messages.LoginSuccess),
           description: GetLocalized(Messages.WelcomeBack)
         });
-        await signIn(result.data.userView);
+        await signIn(result.data);
       } else {
         AGShowMessage.error({
           title: GetLocalized(Errors.AuthFailure),

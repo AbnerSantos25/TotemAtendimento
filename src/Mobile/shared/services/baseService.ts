@@ -58,7 +58,7 @@ async function ensureTokenIsValid(currentToken: string): Promise<string | null> 
 
     if (decoded.exp < currentTime + 120) {
 
-      const success = await SessionService.tryRefreshTokenAsync(false);
+      const success = await SessionService.tryRefreshTokenAsync();
 
       if (success) {
         return await SessionService.getJwtTokenAsync();
@@ -128,7 +128,7 @@ export const BaseService = {
 
       if (response.status === 401 && options.requiresAuth) {
         // Reativo    
-        const refreshSuccess = await SessionService.tryRefreshTokenAsync(false);
+        const refreshSuccess = await SessionService.tryRefreshTokenAsync();
 
         if (refreshSuccess) {
           const newToken = await SessionService.getJwtTokenAsync();

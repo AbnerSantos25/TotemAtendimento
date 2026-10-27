@@ -37,4 +37,18 @@ public class RefreshTokenRoutesTests : IClassFixture<WebApplicationFactory<Progr
 
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
+
+    [Fact(DisplayName = "Refresh do mobile usa o corpo, não cookies: corpo vazio responde 401 (antes o app chamava uma rota GET removida, 404)")]
+    public async Task MobileRefresh_WithEmptyBody_ReturnsUnauthorized()
+    {
+        var client = CreateClient("10.0.0.222");
+        client.DefaultRequestHeaders.Add("X-Client-Type", "mobile");
+
+        var request = new HttpRequestMessage(HttpMethod.Post, "/api/totem/RefreshToken/refresh");
+        // Cookies validos no formato nao contam para o mobile.
+        request.Headers.Add("Cookie", $"user_id={Guid.NewGuid()}; refresh_token={Guid.NewGuid()}");
+        var response = await client.SendAsync(request);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
 }
