@@ -92,7 +92,7 @@ namespace Totem.Application.Services.PasswordServices
 			return Successful();
 		}
 
-		public async Task<(Result result, IPasswordView data)> ServiceLocationWaitingPasswordAsync(Guid queueId, Guid serviceLocationId, string newServiceLocationName)
+		public async Task<(Result result, IPasswordView data)> ServiceLocationWaitingPasswordAsync(Guid queueId, Guid serviceLocationId, string newServiceLocationName, int? newServiceLocationNumber)
 		{
 			var nextPassword = await _passwordRepository.GetNextUnassignedPasswordFromQueueAsync(queueId);
 			
@@ -120,6 +120,7 @@ namespace Totem.Application.Services.PasswordServices
 				queueId,
 				serviceLocationId,
 				newServiceLocationName,
+				newServiceLocationNumber,
 				oldServiceLocation,
 				oldDescription,
 				nextPassword.Code,

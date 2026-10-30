@@ -194,5 +194,14 @@ namespace Totem.Common.Localization.Resources {
                 return ResourceManager.GetString("NewPassword", resourceCulture);
             }
         }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Guichê.
+        /// </summary>
+        public static string Workstation {
+            get {
+                return ResourceManager.GetString("Workstation", resourceCulture);
+            }
+        }
     }
 }

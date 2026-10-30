@@ -20,6 +20,9 @@ import { signalRService } from "@/services/SignalRService";
 import { Loader2, LogOut, Monitor, Settings, ShieldPlus } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 
+// Número cadastrado do guichê; sem número, o painel mostra "-" em vez de inventar um.
+const deskNumber = (call: AttendanceDisplayView) => call.serviceLocationNumber?.toString() ?? "-";
+
 export function AttendanceDisplay() {
     const [passwords, setPasswords] = useState<AttendanceDisplayView[]>([]);
     const [loading, setLoading] = useState(true);
@@ -82,6 +85,7 @@ export function AttendanceDisplay() {
                         const newPassword: AttendanceDisplayView = {
                             passwordCode: data.passwordCode,
                             serviceLocationName: data.serviceLocationName || "",
+                            serviceLocationNumber: data.serviceLocationNumber,
                             index: 1
                         };
 
@@ -134,7 +138,7 @@ export function AttendanceDisplay() {
             <div className="sr-only" aria-live="polite" aria-atomic="true">
                 {currentCall && GetLocalized(Messages.PasswordCalledAnnouncement, {
                     code: currentCall.passwordCode,
-                    desk: currentCall.serviceLocationName.replace(/\D/g, '') || "1",
+                    desk: currentCall.serviceLocationNumber ?? currentCall.serviceLocationName,
                 })}
             </div>
 
@@ -204,7 +208,7 @@ export function AttendanceDisplay() {
                                     {call.passwordCode}
                                 </span>
                                 <span className="text-6xl font-bold text-[#0A6DB5]">
-                                    {call.serviceLocationName.replace(/\D/g, '') || "1"}
+                                    {deskNumber(call)}
                                 </span>
                             </div>
                         </div>
@@ -251,7 +255,7 @@ export function AttendanceDisplay() {
                             {GetLocalized(Labels.Desk)}
                         </div>
                         <div className="text-9xl font-bold leading-none text-[#6FC5FF]">
-                            {currentCall ? (currentCall.serviceLocationName.replace(/\D/g, '') || "1") : "-"}
+                            {currentCall ? deskNumber(currentCall) : "-"}
                         </div>
                     </div>
                 </div>
@@ -263,8 +267,13 @@ export function AttendanceDisplay() {
                     {currentCall ? (
                         <div className="relative z-10 flex w-full h-full items-center justify-between gap-12">
                             <div className="flex-1 max-w-2xl">
+                                <h1 className="text-8xl font-bold text-[#6FC5FF] mb-6 uppercase leading-[1.1] break-words">
+                                    {currentCall.serviceLocationName}
+                                </h1>
                                 <p className="text-3xl text-white leading-snug">
-                                    {GetLocalized(Messages.PleaseProceedTo)} {currentCall.serviceLocationName.toLowerCase()} {GetLocalized(Messages.ToBeServed)}
+                                    {GetLocalized(Messages.PleaseProceedTo)} {currentCall.serviceLocationName}
+                                    {currentCall.serviceLocationNumber != null && ` — ${GetLocalized(Labels.Workstation)} ${currentCall.serviceLocationNumber}`}
+                                    , {GetLocalized(Messages.ToBeServed)}
                                 </p>
                             </div>
                         </div>

@@ -76,6 +76,7 @@ namespace Totem.Application.Services.PasswordMatchingServices
 				password.QueueId,
 				serviceLocationId,
 				serviceLocation.Name,
+				serviceLocation.Number,
 				null,
 				Labels.NoServiceLocation,
 				password.Code,

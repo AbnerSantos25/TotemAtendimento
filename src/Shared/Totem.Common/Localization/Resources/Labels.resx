@@ -738,4 +738,7 @@
   <data name="NewPassword" xml:space="preserve">
     <value>Nova Senha</value>
   </data>
+  <data name="Workstation" xml:space="preserve">
+    <value>Guichê</value>
+  </data>
 </root>

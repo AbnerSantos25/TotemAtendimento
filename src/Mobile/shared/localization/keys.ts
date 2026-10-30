@@ -309,6 +309,7 @@ export const Labels = {
   "TargetQueueId": "labels:TargetQueueId",
   "CurrentPassword": "labels:CurrentPassword",
   "NewPassword": "labels:NewPassword",
+  "Workstation": "labels:Workstation",
 } as const;
 
 export const Messages = {

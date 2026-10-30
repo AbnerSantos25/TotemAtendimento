@@ -238,7 +238,7 @@
     <value>Não foi possível carregar as senhas.</value>
   </data>
   <data name="PleaseProceedTo" xml:space="preserve">
-    <value>Por favor, dirija-se ao</value>
+    <value>Por favor, dirija-se a:</value>
   </data>
   <data name="ToBeServed" xml:space="preserve">
     <value>para ser atendido.</value>

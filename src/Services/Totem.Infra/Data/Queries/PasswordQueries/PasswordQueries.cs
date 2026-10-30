@@ -30,6 +30,7 @@ namespace Totem.Infra.Data.Queries.PasswordQueries
 				{
 					PasswordCode = x.DisplayCode,
 					ServiceLocationName = x.ServiceLocation?.Name ?? Labels.NoServiceLocation,
+					ServiceLocationNumber = x.ServiceLocation?.Number,
 					Index = index + 1
 				})
 				.ToList();

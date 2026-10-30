@@ -10,6 +10,7 @@ namespace Totem.Application.Events.Contracts
         Guid QueueId,
         Guid ServiceLocationId,
         string ServiceLocationName,
+        int? ServiceLocationNumber,
         Guid? OldServiceLocationId,
         string OldServiceLocationName,
         int Code,

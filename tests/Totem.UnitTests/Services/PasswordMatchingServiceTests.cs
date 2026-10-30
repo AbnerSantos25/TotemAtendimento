@@ -57,7 +57,7 @@ public class PasswordMatchingServiceTests
         // Assert
         Assert.Equal(serviceLocation.Id, password.ServiceLocationId);
         _passwordRepository.Verify(r => r.Update(password), Times.Once);
-        _mediator.Verify(m => m.Publish(It.IsAny<PasswordCalledEvent>(), It.IsAny<CancellationToken>()), Times.Once);
+        _mediator.Verify(m => m.Publish(It.Is<PasswordCalledEvent>(e => e.ServiceLocationName == "Guiche 1" && e.ServiceLocationNumber == 1), It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact(DisplayName = "Senha criada sem guiche em espera nao e atribuida")]

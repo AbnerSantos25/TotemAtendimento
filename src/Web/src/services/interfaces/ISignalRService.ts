@@ -29,6 +29,7 @@ export interface QueuePasswordUpdatedPayload {
 export interface PanelPasswordCalledPayload {
   passwordCode: string;
   serviceLocationName: string;
+  serviceLocationNumber?: number | null;
 }
 
 export interface ISignalRService {

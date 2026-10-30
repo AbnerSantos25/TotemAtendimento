@@ -46,7 +46,8 @@ namespace Totem.Application.Events
 			await _signalRNotifier.NotifyPasswordCalledAsync(
                 notification.QueueId,
                 Password.FormatCode(notification.Code, notification.Preferential),
-                notification.ServiceLocationName);
+                notification.ServiceLocationName,
+                notification.ServiceLocationNumber);
         }
 	}
 }
