@@ -55,8 +55,7 @@ export const ServiceTypeConfiguration = () => {
 
     const filteredServices = serviceTypes.filter(s => {
         const matchesStatus = filterStatus === "all" || (filterStatus === "active" ? s.isActive : !s.isActive);
-        const matchesSearch = s.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
-            (s.ticketPrefix?.toLowerCase().includes(searchTerm.toLowerCase()) ?? false);
+        const matchesSearch = s.title.toLowerCase().includes(searchTerm.toLowerCase());
         return matchesStatus && matchesSearch;
     });
 
@@ -67,7 +66,6 @@ export const ServiceTypeConfiguration = () => {
                 title: "",
                 icon: "",
                 color: "#3b82f6",
-                ticketPrefix: "",
                 targetQueueId: queues.find(q => q.isActive)?.id || ""
             }
         });
@@ -85,7 +83,6 @@ export const ServiceTypeConfiguration = () => {
                     title: response.data.title,
                     icon: response.data.icon || "",
                     color: response.data.color || "#3b82f6",
-                    ticketPrefix: response.data.ticketPrefix || "",
                     targetQueueId: response.data.targetQueueId
                 }
             });

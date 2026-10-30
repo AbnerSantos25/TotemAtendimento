@@ -97,15 +97,6 @@ namespace Totem.Common.Localization.Resources {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Prefixo da Senha.
-        /// </summary>
-        public static string TicketPrefix {
-            get {
-                return ResourceManager.GetString("TicketPrefix", resourceCulture);
-            }
-        }
-        
-        /// <summary>
         ///   Looks up a localized string similar to Fila Destino.
         /// </summary>
         public static string TargetQueueId {

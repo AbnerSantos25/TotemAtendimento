@@ -595,7 +595,7 @@
     <value>Defina as filas e aparências para cada tipo de senha.</value>
   </data>
   <data name="SearchServiceType" xml:space="preserve">
-    <value>Buscar serviço por título ou prefixo...</value>
+    <value>Buscar serviço por título...</value>
   </data>
   <data name="ActivePlural" xml:space="preserve">
     <value>Ativos</value>
@@ -611,9 +611,6 @@
   </data>
   <data name="Color" xml:space="preserve">
     <value>Cor</value>
-  </data>
-  <data name="Prefix" xml:space="preserve">
-    <value>Prefixo</value>
   </data>
   <data name="TargetQueue" xml:space="preserve">
     <value>Fila Destino</value>
@@ -647,12 +644,6 @@
   </data>
   <data name="HighlightColor" xml:space="preserve">
     <value>Cor de Destaque</value>
-  </data>
-  <data name="TicketPrefix" xml:space="preserve">
-    <value>Prefixo da Senha</value>
-  </data>
-  <data name="ExCons" xml:space="preserve">
-    <value>Ex: CONS</value>
   </data>
   <data name="SelectQueue" xml:space="preserve">
     <value>Selecione uma fila</value>

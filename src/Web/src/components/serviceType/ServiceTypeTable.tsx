@@ -10,7 +10,6 @@ import {
     TableHeader,
     TableRow
 } from "@/components/ui/table";
-import { Badge } from "@/components/ui/badge";
 import { DropdownMenuItem, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
 import { EmptyState } from "@/components/EmptyState";
 import { TableSkeleton } from "@/components/TableSkeleton";
@@ -36,7 +35,6 @@ export function ServiceTypeTable({ serviceTypes, queues, loading, onEdit, onTogg
                     <TableRow>
                         <TableHead>{GetLocalized(Labels.Service)}</TableHead>
                         <TableHead>{GetLocalized(Labels.Color)}</TableHead>
-                        <TableHead>{GetLocalized(Labels.Prefix)}</TableHead>
                         <TableHead>{GetLocalized(Labels.TargetQueue)}</TableHead>
                         <TableHead>{GetLocalized(Labels.Status)}</TableHead>
                         <TableHead className="w-[100px] text-right">{GetLocalized(Labels.Actions)}</TableHead>
@@ -44,10 +42,10 @@ export function ServiceTypeTable({ serviceTypes, queues, loading, onEdit, onTogg
                 </TableHeader>
                 <TableBody>
                     {loading ? (
-                        <TableSkeleton columns={6} rows={5} />
+                        <TableSkeleton columns={5} rows={5} />
                     ) : serviceTypes.length === 0 ? (
                         <TableRow>
-                            <TableCell colSpan={6} className="p-0">
+                            <TableCell colSpan={5} className="p-0">
                                 <EmptyState
                                     title={GetLocalized(Messages.NoServiceFound)}
                                     description={GetLocalized(Messages.NoResultMatchesFilters)}
@@ -72,11 +70,6 @@ export function ServiceTypeTable({ serviceTypes, queues, loading, onEdit, onTogg
                                         style={{ backgroundColor: service.color }}
                                         title={service.color}
                                     />
-                                </TableCell>
-                                <TableCell>
-                                    {service.ticketPrefix && (
-                                        <Badge variant="outline" className="font-mono">{service.ticketPrefix}</Badge>
-                                    )}
                                 </TableCell>
                                 <TableCell>
                                     {queues.find(q => q.id === service.targetQueueId)?.name || 'N/A'}

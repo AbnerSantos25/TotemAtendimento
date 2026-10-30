@@ -53,7 +53,6 @@ export function ServiceTypeFormDialog({ target, queues, onClose, onSaved }: Serv
         title: "",
         icon: "",
         color: "#3b82f6",
-        ticketPrefix: "",
         targetQueueId: ""
     });
 
@@ -78,7 +77,6 @@ export function ServiceTypeFormDialog({ target, queues, onClose, onSaved }: Serv
 
         const requestData: ServiceTypeRequest = {
             ...formData,
-            ticketPrefix: formData.ticketPrefix?.trim() || null,
             icon: formData.icon?.trim() || null
         };
 
@@ -167,15 +165,6 @@ export function ServiceTypeFormDialog({ target, queues, onClose, onSaved }: Serv
 
                     <div className="grid gap-4 max-w-full">
                         <div className="grid gap-2">
-                            <Label htmlFor="prefix">{GetLocalized(Labels.TicketPrefix)}</Label>
-                            <Input
-                                id="prefix"
-                                value={formData.ticketPrefix ?? ""}
-                                onChange={(e) => setFormData(p => ({ ...p, ticketPrefix: e.target.value }))}
-                                placeholder={GetLocalized(Labels.ExCons)}
-                            />
-                        </div>
-                        <div className="grid gap-2">
                             <Label htmlFor="queue">{GetLocalized(Labels.TargetQueue)}</Label>
                             <Select
                                 value={formData.targetQueueId}
@@ -199,10 +188,7 @@ export function ServiceTypeFormDialog({ target, queues, onClose, onSaved }: Serv
                                 <span className="text-2xl flex items-center justify-center min-w-[32px]">
                                     <ServiceTypeIcon icon={formData.icon} className="text-3xl" />
                                 </span>
-                                <div className="flex flex-col">
-                                    <span className="leading-tight break-all text-xs">{formData.title || GetLocalized(Labels.NewService)}</span>
-                                    <span className="text-xs opacity-75">{formData.ticketPrefix ? `${formData.ticketPrefix}001` : '001'}</span>
-                                </div>
+                                <span className="leading-tight break-all text-xs">{formData.title || GetLocalized(Labels.NewService)}</span>
                             </div>
                         </div>
                     </div>
