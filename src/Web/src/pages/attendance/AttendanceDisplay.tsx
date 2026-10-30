@@ -78,14 +78,12 @@ export function AttendanceDisplay() {
                     }
 
                     setPasswords((prev) => {
+                        // O backend manda o código no mesmo formato do GET de últimas chamadas (ex.: N012).
                         const newPassword: AttendanceDisplayView = {
-                            passwordCode: data.code?.toString() || "",
+                            passwordCode: data.passwordCode,
                             serviceLocationName: data.serviceLocationName || "",
-                            queueName: GetLocalized(Labels.Queue) + " " + (data.queueId ? data.queueId.substring(0, 4) : ""),
                             index: 1
                         };
-
-                        newPassword.passwordCode = `${data.preferential ? 'P' : 'N'}${(data.code || 0).toString().padStart(3, '0')}`;
 
                         const updatedList = [newPassword, ...prev].slice(0, 6).map((p, idx) => ({
                             ...p,
@@ -240,7 +238,7 @@ export function AttendanceDisplay() {
                     {/* Área Código */}
                     <div className="flex-1 flex flex-col items-start mx-20 justify-center">
                         <div className="bg-white text-[#003A6D] font-bold text-3xl py-1 px-8 rounded-xl mb-2 uppercase tracking-widest">
-                            {currentCall ? currentCall.queueName : GetLocalized(Labels.Waiting)}
+                            {GetLocalized(Labels.Password)}
                         </div>
                         <div className="text-9xl font-bold leading-none tracking-tighter text-[#6FC5FF]">
                             {currentCall ? currentCall.passwordCode : "----"}
@@ -265,9 +263,6 @@ export function AttendanceDisplay() {
                     {currentCall ? (
                         <div className="relative z-10 flex w-full h-full items-center justify-between gap-12">
                             <div className="flex-1 max-w-2xl">
-                                <h1 className="text-8xl font-bold text-[#6FC5FF] mb-6 uppercase leading-[1.1] break-words">
-                                    {currentCall.queueName}:
-                                </h1>
                                 <p className="text-3xl text-white leading-snug">
                                     {GetLocalized(Messages.PleaseProceedTo)} {currentCall.serviceLocationName.toLowerCase()} {GetLocalized(Messages.ToBeServed)}
                                 </p>

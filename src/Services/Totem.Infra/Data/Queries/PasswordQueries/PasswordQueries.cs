@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.VisualBasic;
+using Totem.Common.Localization.Resources;
 using Totem.Domain.Aggregates.PasswordAggregate;
 using Totem.Domain.Models.PasswordModels;
 
@@ -16,20 +17,19 @@ namespace Totem.Infra.Data.Queries.PasswordQueries
 
 		public async Task<List<AttendanceDisplayView>> GetLatestCallsAsync()
 		{
+			// Ultimas chamadas: pela hora em que a senha foi para o guiche, nao pela hora em que foi gerada.
 			var passwords = await _context.Passwords
-				.Include(x => x.Queue)
 				.Include(x => x.ServiceLocation)
 				.Where(x => x.ServiceLocationId != null)
-				.OrderByDescending(x => x.CreatedAt)
+				.OrderByDescending(x => x.AssignedAt)
 				.Take(6)
 				.ToListAsync();
 
 			return passwords
 				.Select((x, index) => new AttendanceDisplayView
 				{
-					PasswordCode = x.Code.ToString(),
-					QueueName = x.Queue.Name,
-					ServiceLocationName = x.ServiceLocation?.Name ?? "Sem local de atendimento",
+					PasswordCode = x.DisplayCode,
+					ServiceLocationName = x.ServiceLocation?.Name ?? Labels.NoServiceLocation,
 					Index = index + 1
 				})
 				.ToList();

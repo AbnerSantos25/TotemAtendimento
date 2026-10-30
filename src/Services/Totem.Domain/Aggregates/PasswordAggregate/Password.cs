@@ -21,6 +21,12 @@ namespace Totem.Domain.Aggregates.PasswordAggregate
 		[NotMapped]
 		public bool CanBeReassigned => !Served;
 
+		[NotMapped]
+		public string DisplayCode => FormatCode(Code, Preferential);
+
+		/// <summary>Codigo como o painel mostra: P (preferencial) ou N (normal) e 3 digitos, ex.: N012.</summary>
+		public static string FormatCode(int code, bool preferential) => $"{(preferential ? "P" : "N")}{code:D3}";
+
 
 		public Guid QueueId { get; private set; }
 		public Queue Queue { get; private set; }
