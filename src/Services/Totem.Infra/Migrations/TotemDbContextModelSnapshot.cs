@@ -203,18 +203,12 @@ namespace Totem.Infra.Migrations
                     b.Property<Guid>("TargetQueueId")
                         .HasColumnType("uniqueidentifier");
 
-                    b.Property<string>("TicketPrefix")
-                        .HasMaxLength(3)
-                        .HasColumnType("varchar(100)");
-
                     b.Property<string>("Title")
                         .IsRequired()
                         .HasMaxLength(100)
                         .HasColumnType("varchar(100)");
 
                     b.HasKey("Id");
-
-                    b.HasIndex("TicketPrefix");
 
                     b.HasIndex("Title");
 

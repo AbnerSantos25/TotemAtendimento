@@ -21,7 +21,6 @@ namespace Totem.Infra.Data.Queries.ServiceTypeQueries
 				Title = x.Title,
 				Icon = x.Icon,
 				Color = x.Color.ToString(),
-				TicketPrefix = x.TicketPrefix,
 				TargetQueueId = x.TargetQueueId,
 				IsActive = x.IsActive,
 			}).ToListAsync();
@@ -43,7 +42,6 @@ namespace Totem.Infra.Data.Queries.ServiceTypeQueries
 				Title = x.Title,
 				Icon = x.Icon,
 				Color = x.Color.ToString(),
-				TicketPrefix = x.TicketPrefix,
 				TargetQueueId = x.TargetQueueId,
 				IsActive = x.IsActive,
 			}).ToListAsync();

@@ -6,21 +6,21 @@ namespace Totem.Domain.Aggregates.ServiceTypeAggregate
 {
 	public class ServiceTypeValidation(ServiceType serviceType)
 	{
-		public bool AllowedAdd(string title, string? icon, string? color, string? ticketPrefix, Guid targetQueueId)
+		public bool AllowedAdd(string title, string? icon, string? color, Guid targetQueueId)
 		{
 			serviceType.Requires()
-				.IsValid(ServiceTypeConstructorValidation.AllowedAdd(title, icon, color, ticketPrefix, targetQueueId))
+				.IsValid(ServiceTypeConstructorValidation.AllowedAdd(title, icon, color, targetQueueId))
 				.Apply();
 			return serviceType.IsValid;
 		}
 
-		public bool AllowedUpdate(string title, string? icon, string? color, string? ticketPrefix, Guid targetQueueId) =>
-			AllowedAdd(title, icon, color, ticketPrefix, targetQueueId);
+		public bool AllowedUpdate(string title, string? icon, string? color, Guid targetQueueId) =>
+			AllowedAdd(title, icon, color, targetQueueId);
 	}
 
 	public static class ServiceTypeConstructorValidation
 	{
-		public static Contract AllowedAdd(string title, string? icon, string? color, string? ticketPrefix, Guid targetQueueId) =>
+		public static Contract AllowedAdd(string title, string? icon, string? color, Guid targetQueueId) =>
 			new Contract().Requires()
 				.IsNotNullOrEmpty(title, Errors.RequiredField)
 					.AddLabelArgument(Labels.Title)
@@ -28,8 +28,6 @@ namespace Totem.Domain.Aggregates.ServiceTypeAggregate
 					.AddLabelArgument(Labels.Title).AddArguments(ServiceType.TitleMaxLength)
 				.HasMaxLength(icon, ServiceType.IconMaxLength, Errors.MaxLengthField)
 					.AddLabelArgument(Labels.Icon).AddArguments(ServiceType.IconMaxLength)
-				.HasMaxLength(ticketPrefix, ServiceType.TicketPrefixMaxLength, Errors.MaxLengthField)
-					.AddLabelArgument(Labels.TicketPrefix).AddArguments(ServiceType.TicketPrefixMaxLength)
 				.IsNotEmpty(targetQueueId, Errors.RequiredField)
 					.AddLabelArgument(Labels.TargetQueueId)
 				.When(color is not null, c => c.IsTrue(HexColor.IsValid(color), Errors.InvalidColor))

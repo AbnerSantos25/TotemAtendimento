@@ -17,11 +17,6 @@ namespace Totem.Infra.Data.Mappings
 			builder.Property(x => x.Icon)
 					.IsRequired(false)
 					.HasMaxLength(ServiceType.IconMaxLength);
-			builder.Property(x => x.TicketPrefix)
-					.IsRequired(false)
-					.HasMaxLength(ServiceType.TicketPrefixMaxLength);
-
-			builder.HasIndex(s => s.TicketPrefix);
 			builder.HasIndex(x => x.Title);
 
 			builder.Property(s => s.Color)

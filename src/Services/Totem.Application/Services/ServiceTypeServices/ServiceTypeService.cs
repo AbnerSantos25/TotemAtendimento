@@ -19,11 +19,11 @@ namespace Totem.Application.Services.ServiceTypeServices
 
 		public async Task<(Result result, Guid data)> CreateAsync(ServiceTypeRequest request)
 		{
-			var contract = ServiceTypeConstructorValidation.AllowedAdd(request.Title, request.Icon, request.Color, request.TicketPrefix, request.TargetQueueId);
+			var contract = ServiceTypeConstructorValidation.AllowedAdd(request.Title, request.Icon, request.Color, request.TargetQueueId);
 			if (!contract.IsValid)
 				return Unsuccessful<Guid>(contract);
 
-			var serviceType = new ServiceType(request.Title, request.Icon, request.Color, request.TicketPrefix, request.TargetQueueId);
+			var serviceType = new ServiceType(request.Title, request.Icon, request.Color, request.TargetQueueId);
 
 			_repository.Add(serviceType);
 
@@ -103,10 +103,10 @@ namespace Totem.Application.Services.ServiceTypeServices
 			if(serviceType is null)
 				return Unsuccessful(Errors.ServiceTypeNotFound);
 
-			if (!serviceType.Validations.AllowedUpdate(request.Title, request.Icon, request.Color, request.TicketPrefix, request.TargetQueueId))
+			if (!serviceType.Validations.AllowedUpdate(request.Title, request.Icon, request.Color, request.TargetQueueId))
 				return Unsuccessful(serviceType);
 
-			serviceType.Update(request.Title, request.Icon, request.Color, request.TargetQueueId, request.TicketPrefix);
+			serviceType.Update(request.Title, request.Icon, request.Color, request.TargetQueueId);
 
 			if (!await _repository.UnitOfWork.CommitAsync())
 				return Unsuccessful(Errors.ErrorSavingDatabase);

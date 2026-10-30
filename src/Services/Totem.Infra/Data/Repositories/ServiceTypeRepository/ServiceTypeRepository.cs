@@ -25,11 +25,6 @@ namespace Totem.Infra.Data.Repositories.ServiceTypeRepository
 			_dbContext.Remove(serviceType);
 		}
 
-		public async Task<bool> ExistsAsync(Guid queueId, string title, string ticketPrefix)
-		{
-			return await _dbContext.ServiceTypes.AnyAsync(x => (x.TargetQueueId == queueId && x.Title == title) || x.TicketPrefix == ticketPrefix);
-		}
-
 		public async Task<ServiceType> GetByIdAsync(Guid id)
 		{
 			return await _dbContext.ServiceTypes.SingleOrDefaultAsync(x => x.Id == id);

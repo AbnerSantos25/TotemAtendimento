@@ -8,8 +8,8 @@ public class ServiceTypeValidationTests
 {
     private static readonly Guid QueueId = Guid.NewGuid();
 
-    private static string[] Messages(string title = "Exames", string? icon = "flask", string? color = "#3b82f6", string? prefix = "EX", Guid? queueId = null) =>
-        ServiceTypeConstructorValidation.AllowedAdd(title, icon, color, prefix, queueId ?? QueueId)
+    private static string[] Messages(string title = "Exames", string? icon = "flask", string? color = "#3b82f6", Guid? queueId = null) =>
+        ServiceTypeConstructorValidation.AllowedAdd(title, icon, color, queueId ?? QueueId)
             .Notifications.Select(n => n.Message).ToArray();
 
     [Fact(DisplayName = "Dados válidos passam, com ou sem cor")]
@@ -47,16 +47,16 @@ public class ServiceTypeValidationTests
     [Fact(DisplayName = "Construtor com dados inválidos lança DomainException")]
     public void Constructor_WhenInvalid_ShouldThrow()
     {
-        var ex = Assert.Throws<DomainException>(() => new ServiceType("", null, "#GGG", null, QueueId));
+        var ex = Assert.Throws<DomainException>(() => new ServiceType("", null, "#GGG", QueueId));
         Assert.Equal(Errors.UnableCreateServiceType, ex.Message);
     }
 
     [Fact(DisplayName = "Update com dados inválidos lança DomainException e não altera a entidade")]
     public void Update_WhenInvalid_ShouldThrow()
     {
-        var serviceType = new ServiceType("Exames", null, null, null, QueueId);
+        var serviceType = new ServiceType("Exames", null, null, QueueId);
 
-        var ex = Assert.Throws<DomainException>(() => serviceType.Update("Exames", null, "#GGG", QueueId, null));
+        var ex = Assert.Throws<DomainException>(() => serviceType.Update("Exames", null, "#GGG", QueueId));
         Assert.Equal(Errors.UnableUpdateServiceType, ex.Message);
         Assert.Null(serviceType.Color);
     }

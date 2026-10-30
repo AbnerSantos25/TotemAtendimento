@@ -8,6 +8,5 @@ namespace Totem.Domain.Aggregates.ServiceTypeAggregate
 		void Update(ServiceType serviceType);
 		void Delete(ServiceType serviceType);
 		Task<ServiceType> GetByIdAsync(Guid id);
-		Task<bool> ExistsAsync(Guid queueId, string title, string ticketPrefix);
 	}
 }
