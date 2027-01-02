@@ -1,4 +1,5 @@
-﻿using Totem.Domain.Aggregates.PasswordAggregate;
+﻿using Totem.Common.Domain.Exceptions;
+using Totem.Domain.Aggregates.PasswordAggregate;
 
 namespace Totem.UnitTests.Domain
 {
@@ -10,11 +11,21 @@ namespace Totem.UnitTests.Domain
 			//Arrange
 			var password = new Password(Guid.NewGuid(), preferential: true);
 			var oldQueueId = password.QueueId;
+			password.AssignToServiceLocation(Guid.NewGuid());
 			password.MarkAsServed();
 
 			//Act + Assert
-			Assert.Throws<InvalidOperationException>(() => password.AssignToQueue(Guid.NewGuid()));
+			Assert.Throws<DomainException>(() => password.AssignToQueue(Guid.NewGuid()));
 			Assert.Equal(oldQueueId, password.QueueId);
+		}
+
+		[Theory(DisplayName = "Código do painel: P ou N e 3 dígitos, igual no GET e no tempo real")]
+		[InlineData(12, false, "N012")]
+		[InlineData(7, true, "P007")]
+		[InlineData(1234, false, "N1234")]
+		public void FormatCode_ShouldPrefixTypeAndPadToThreeDigits(int code, bool preferential, string expected)
+		{
+			Assert.Equal(expected, Password.FormatCode(code, preferential));
 		}
 	}
 }

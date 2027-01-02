@@ -124,24 +124,6 @@ namespace Totem.Common.Localization.Resources {
         }
         
         /// <summary>
-        ///   Consulta uma cadeia de caracteres localizada semelhante a O {0} deve ter entre {2} e {1} caracteres..
-        /// </summary>
-        public static string GenericFieldMustBeRange {
-            get {
-                return ResourceManager.GetString("GenericFieldMustBeRange", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Consulta uma cadeia de caracteres localizada semelhante a O valor de &apos;{0}&apos; não pode ser igual ao de &apos;{1}&apos;..
-        /// </summary>
-        public static string GenericValueCannotBeEqual {
-            get {
-                return ResourceManager.GetString("GenericValueCannotBeEqual", resourceCulture);
-            }
-        }
-        
-        /// <summary>
         ///   Consulta uma cadeia de caracteres localizada semelhante a Usuário ou senha incorretos..
         /// </summary>
         public static string IncorrectUsernamePassword {
@@ -169,29 +151,11 @@ namespace Totem.Common.Localization.Resources {
         }
         
         /// <summary>
-        ///   Consulta uma cadeia de caracteres localizada semelhante a O Campo Nome deve ter entre {2} e {1} caracteres..
-        /// </summary>
-        public static string NameFieldLengthRange {
-            get {
-                return ResourceManager.GetString("NameFieldLengthRange", resourceCulture);
-            }
-        }
-        
-        /// <summary>
         ///   Consulta uma cadeia de caracteres localizada semelhante a O campo Nome é obrigatório.
         /// </summary>
         public static string NameFieldRequired {
             get {
                 return ResourceManager.GetString("NameFieldRequired", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Consulta uma cadeia de caracteres localizada semelhante a O Nome deve ter entre {2} e {1} caracteres..
-        /// </summary>
-        public static string NameLengthRange {
-            get {
-                return ResourceManager.GetString("NameLengthRange", resourceCulture);
             }
         }
         
@@ -241,15 +205,6 @@ namespace Totem.Common.Localization.Resources {
         }
         
         /// <summary>
-        ///   Consulta uma cadeia de caracteres localizada semelhante a A senha deve ter entre {2} e {1} caracteres..
-        /// </summary>
-        public static string PasswordLengthRange {
-            get {
-                return ResourceManager.GetString("PasswordLengthRange", resourceCulture);
-            }
-        }
-        
-        /// <summary>
         ///   Consulta uma cadeia de caracteres localizada semelhante a Senha não encontrada..
         /// </summary>
         public static string PasswordNotFound {
@@ -282,15 +237,6 @@ namespace Totem.Common.Localization.Resources {
         public static string PermissionListCannotBeEmpty {
             get {
                 return ResourceManager.GetString("PermissionListCannotBeEmpty", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Consulta uma cadeia de caracteres localizada semelhante a Propriedade &apos;{0}&apos; não encontrada..
-        /// </summary>
-        public static string PropertyNotFound {
-            get {
-                return ResourceManager.GetString("PropertyNotFound", resourceCulture);
             }
         }
         
@@ -373,35 +319,8 @@ namespace Totem.Common.Localization.Resources {
             get {
                 return ResourceManager.GetString("UserAlreadyHasRole", resourceCulture);
             }
-        }
         
-        /// <summary>
-        ///   Consulta uma cadeia de caracteres localizada semelhante a CORS: o curinga '*' em 'AllowedOrigins' so e permitido em Development.
-        /// </summary>
-        public static string CorsWildcardNotAllowed {
-            get {
-                return ResourceManager.GetString("CorsWildcardNotAllowed", resourceCulture);
-            }
         }
-        
-        /// <summary>
-        ///   Consulta uma cadeia de caracteres localizada semelhante a Voce nao tem permissao para acompanhar esta fila.
-        /// </summary>
-        public static string QueueAccessDenied {
-            get {
-                return ResourceManager.GetString("QueueAccessDenied", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Consulta uma cadeia de caracteres localizada semelhante a Apenas um administrador pode alterar o status de outro administrador.
-        /// </summary>
-        public static string CannotModifyAdminUser {
-            get {
-                return ResourceManager.GetString("CannotModifyAdminUser", resourceCulture);
-            }
-        }
-        
         /// <summary>
         ///   Consulta uma cadeia de caracteres localizada semelhante a Usuário Inativo..
         /// </summary>
@@ -426,6 +345,231 @@ namespace Totem.Common.Localization.Resources {
         public static string UserTemporarilyBlocked {
             get {
                 return ResourceManager.GetString("UserTemporarilyBlocked", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Consulta uma cadeia de caracteres localizada semelhante a O nome da organização deve ter pelo menos 3 caracteres..
+        /// </summary>
+        public static string OrganizationNameMinLength {
+            get {
+                return ResourceManager.GetString("OrganizationNameMinLength", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Consulta uma cadeia de caracteres localizada semelhante a CNPJ inválido..
+        /// </summary>
+        public static string InvalidCnpj {
+            get {
+                return ResourceManager.GetString("InvalidCnpj", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Consulta uma cadeia de caracteres localizada semelhante a Informe um endereço de site válido (ex: www.exemplo.com.br)..
+        /// </summary>
+        public static string InvalidWebsite {
+            get {
+                return ResourceManager.GetString("InvalidWebsite", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Consulta uma cadeia de caracteres localizada semelhante a A logo deve ter no máximo 1 MB..
+        /// </summary>
+        public static string LogoTooLarge {
+            get {
+                return ResourceManager.GetString("LogoTooLarge", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Consulta uma cadeia de caracteres localizada semelhante a Formato de imagem não suportado. Use PNG, JPG, SVG ou WEBP..
+        /// </summary>
+        public static string InvalidLogoFormat {
+            get {
+                return ResourceManager.GetString("InvalidLogoFormat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Consulta uma cadeia de caracteres localizada semelhante a Cor inválida. Use o formato #RGB ou #RRGGBB..
+        /// </summary>
+        public static string InvalidColor {
+            get {
+                return ResourceManager.GetString("InvalidColor", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to O campo {0} é obrigatório..
+        /// </summary>
+        public static string RequiredField {
+            get {
+                return ResourceManager.GetString("RequiredField", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} deve ter no máximo {1} caracteres..
+        /// </summary>
+        public static string MaxLengthField {
+            get {
+                return ResourceManager.GetString("MaxLengthField", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} deve ter entre {1} e {2} caracteres..
+        /// </summary>
+        public static string LengthBetweenField {
+            get {
+                return ResourceManager.GetString("LengthBetweenField", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Não foi possível criar o tipo de serviço..
+        /// </summary>
+        public static string UnableCreateServiceType {
+            get {
+                return ResourceManager.GetString("UnableCreateServiceType", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Não foi possível atualizar o tipo de serviço..
+        /// </summary>
+        public static string UnableUpdateServiceType {
+            get {
+                return ResourceManager.GetString("UnableUpdateServiceType", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Não foi possível criar a fila..
+        /// </summary>
+        public static string UnableCreateQueue {
+            get {
+                return ResourceManager.GetString("UnableCreateQueue", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Não foi possível atualizar a fila..
+        /// </summary>
+        public static string UnableUpdateQueue {
+            get {
+                return ResourceManager.GetString("UnableUpdateQueue", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Não foi possível criar o local de atendimento..
+        /// </summary>
+        public static string UnableCreateServiceLocation {
+            get {
+                return ResourceManager.GetString("UnableCreateServiceLocation", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Não foi possível atualizar o local de atendimento..
+        /// </summary>
+        public static string UnableUpdateServiceLocation {
+            get {
+                return ResourceManager.GetString("UnableUpdateServiceLocation", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Esta senha já foi atendida..
+        /// </summary>
+        public static string PasswordAlreadyServed {
+            get {
+                return ResourceManager.GetString("PasswordAlreadyServed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Não foi possível gerar a senha..
+        /// </summary>
+        public static string UnableCreatePassword {
+            get {
+                return ResourceManager.GetString("UnableCreatePassword", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Não foi possível transferir a senha..
+        /// </summary>
+        public static string UnableTransferPassword {
+            get {
+                return ResourceManager.GetString("UnableTransferPassword", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Não foi possível chamar a senha..
+        /// </summary>
+        public static string UnableCallPassword {
+            get {
+                return ResourceManager.GetString("UnableCallPassword", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Não foi possível finalizar o atendimento da senha..
+        /// </summary>
+        public static string UnableServePassword {
+            get {
+                return ResourceManager.GetString("UnableServePassword", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Não foi possível salvar os dados da organização..
+        /// </summary>
+        public static string FailedToSaveOrganizationSettings {
+            get {
+                return ResourceManager.GetString("FailedToSaveOrganizationSettings", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Função inválida..
+        /// </summary>
+        public static string InvalidRole {
+            get {
+                return ResourceManager.GetString("InvalidRole", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Apenas um administrador pode atribuir ou remover as funções Administrador e Sistema, ou alterar as funções de outro administrador..
+        /// </summary>
+        public static string OnlyAdminCanManagePrivilegedRoles {
+            get {
+                return ResourceManager.GetString("OnlyAdminCanManagePrivilegedRoles", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Não é possível remover a função Administrador do último administrador..
+        /// </summary>
+        public static string CannotRemoveLastAdmin {
+            get {
+                return ResourceManager.GetString("CannotRemoveLastAdmin", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Senha incorreta..
+        /// </summary>
+        public static string IncorrectPassword {
+            get {
+                return ResourceManager.GetString("IncorrectPassword", resourceCulture);
             }
         }
     }

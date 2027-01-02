@@ -1,7 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
-using System.Security.Claims;
 using Totem.Application.Services.QueueServices;
 using Totem.Common.API.Controller;
 using Totem.Common.Domain.Notification;
@@ -22,9 +21,6 @@ namespace Totem.API.Controllers
         [HttpGet("{id}")]
         public async Task<IActionResult> GetQueueById(Guid id)
         {
-            if (!ModelState.IsValid)
-                return CustomResponse(ModelState);
-
             return CustomResponse(await _queueServices.GetByIdAsync(id));
         }
 
@@ -32,17 +28,7 @@ namespace Totem.API.Controllers
 		[Authorize(Roles = $"{nameof(Role.Manager)}, {nameof(Role.System)}, {nameof(Role.User)}")]
 		public async Task<IActionResult> GetListAsync()
         {
-            if (!ModelState.IsValid)
-                return CustomResponse(ModelState);
-
-            var userIdClaim = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? User.FindFirstValue("sub");
-
-            if (userIdClaim == null || !Guid.TryParse(userIdClaim, out var userId))
-                return Unauthorized();
-
-            var hasFullAccess = User.IsInRole(nameof(Role.Admin)) || User.IsInRole(nameof(Role.Manager)) || User.IsInRole(nameof(Role.System));
-
-            return CustomResponse(await _queueServices.GetListByPermissionAsync(userId, hasFullAccess));
+            return CustomResponse(await _queueServices.GetListByPermissionAsync(User));
         }
 
         [Authorize(Roles = $"{nameof(Role.Manager)}")]
@@ -50,9 +36,6 @@ namespace Totem.API.Controllers
         [EnableRateLimiting("Mutation")]
         public async Task<IActionResult> AddAsync([FromBody] QueueRequest request)
         {
-            if (!ModelState.IsValid)
-                return CustomResponse(ModelState);
-
             return CustomResponse(await _queueServices.AddAsync(request));
         }
 
@@ -61,9 +44,6 @@ namespace Totem.API.Controllers
         [EnableRateLimiting("Mutation")]
         public async Task<IActionResult> UpdateAsync([FromRoute] Guid id, [FromBody] QueueRequest request)
         {
-            if (!ModelState.IsValid)
-                return CustomResponse(ModelState);
-
             return CustomResponse(await _queueServices.UpdateAsync(id, request));
         }
 
@@ -72,9 +52,6 @@ namespace Totem.API.Controllers
         [EnableRateLimiting("Mutation")]
         public async Task<IActionResult> DeleteAsync([FromRoute] Guid id)
         {
-            if (!ModelState.IsValid)
-                return CustomResponse(ModelState);
-
             return CustomResponse(await _queueServices.DeleteAsync(id));
         }
 
@@ -83,9 +60,6 @@ namespace Totem.API.Controllers
         [EnableRateLimiting("Mutation")]
         public async Task<IActionResult> ToggleStatusQueue([FromRoute] Guid id)
         {
-            if (!ModelState.IsValid)
-                return CustomResponse(ModelState);
-
             return CustomResponse(await _queueServices.ToggleStatusQueue(id));
 
         }

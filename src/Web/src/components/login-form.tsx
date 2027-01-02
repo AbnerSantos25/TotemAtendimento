@@ -63,14 +63,14 @@ export function LoginForm({
           title: GetLocalized(Messages.LoginSuccess),
           description: GetLocalized(Messages.WelcomeBack)
         });
-        await signIn(result.data.userView);
+        await signIn(result.data);
       } else {
         AGShowMessage.error({
           title: GetLocalized(Errors.AuthFailure),
           description: result.error?.message || GetLocalized(Errors.IncorrectUsernamePassword)
         });
       }
-    } catch (err) {
+    } catch {
       AGShowMessage.error({
         title: GetLocalized(Errors.ServerError),
         description: GetLocalized(Errors.UnexpectedConnectionError),

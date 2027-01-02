@@ -46,8 +46,9 @@ namespace Totem.Application.Services.RefreshTokenServices
 			if (token.ExpiryDate < DateTime.UtcNow)
 				return Unsuccessful<AuthResult>(Errors.RefreshTokenExpired);
 
-			if (!await _identityIntegrationService.ExistsUser(userId))
-				return Unsuccessful<AuthResult>(Errors.UserNotFound);
+			// Inativar bloqueia o login; sem esta checagem a sessao ja aberta se renovaria sem fim.
+			if (!await _identityIntegrationService.IsActiveUserAsync(userId))
+				return Unsuccessful<AuthResult>(Errors.UserInactive);
 
 			var newRefreshToken = await SaveRefreshTokenAsync(userId);
 			if (!newRefreshToken.result.Success)

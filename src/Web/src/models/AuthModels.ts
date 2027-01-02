@@ -21,8 +21,3 @@ export interface UserView {
     roles?: Role[];
 }
 
-export interface AuthResult {
-    jwt: string;
-    refreshToken: string;
-    userView: UserView;
-}

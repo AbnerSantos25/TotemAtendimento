@@ -8,7 +8,6 @@ namespace Totem.Domain.Models.ServiceTypeModels
 		public string Title { get; set; }
 		public string? Icon { get; set; }
 		public string? Color { get; set; }
-		public string? TicketPrefix { get; set; }
 		public Guid TargetQueueId { get; set; }
 
 		public static implicit operator ServiceTypeView(ServiceType entity)
@@ -20,7 +19,6 @@ namespace Totem.Domain.Models.ServiceTypeModels
 				Title = entity.Title,
 				Icon = entity.Icon,
 				Color = entity.Color.ToString(),
-				TicketPrefix = entity.TicketPrefix,
 				TargetQueueId = entity.TargetQueueId,
 			};
 		}

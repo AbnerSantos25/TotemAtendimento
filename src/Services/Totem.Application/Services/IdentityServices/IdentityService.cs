@@ -63,6 +63,13 @@ namespace Totem.Application.Services.IdentityServices
                 claims.Add(new Claim(ClaimTypes.Role, role));
             }
 
+            // O stamp gira ao inativar, mudar papeis ou trocar a senha, e o IsSessionValidAsync recusa o token antigo.
+            // Usuario antigo pode nao ter stamp, e o GetSecurityStampAsync lanca com stamp nulo.
+            if (string.IsNullOrEmpty(user.SecurityStamp))
+                await _userManager.UpdateSecurityStampAsync(user);
+
+            claims.Add(new Claim(_userManager.Options.ClaimsIdentity.SecurityStampClaimType, await _userManager.GetSecurityStampAsync(user)));
+
             var key = new SymmetricSecurityKey(Encoding.ASCII.GetBytes(_jwtSettings.Secret));
             var creds = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
 
@@ -102,50 +109,51 @@ namespace Totem.Application.Services.IdentityServices
 
         public async Task<(Result Result, AuthResult Data)> LoginUserAsync(LoginUserView loginUserView)
         {
-            var result = await _signInManager.PasswordSignInAsync(loginUserView.Email, loginUserView.Password, false, true);
-            if (result.Succeeded)
-            {
-                var user = await _userManager.FindByEmailAsync(loginUserView.Email);
-                if (user == null)
-                    return Unsuccessful<AuthResult>(Errors.UserNotFound);
+            var contract = IdentityRequestValidation.AllowedLogin(loginUserView.Email, loginUserView.Password);
+            if (!contract.IsValid)
+                return Unsuccessful<AuthResult>(contract);
 
-                if(user.IsActive is false)
-                    return Unsuccessful<AuthResult>(Errors.UserInactive);
+            // O login so confere a senha: o PasswordSignInAsync tambem gravaria o cookie do Identity, que a API (so JWT)
+            // nao usa. O UserName nasce igual ao e-mail; o PasswordSignInAsync fazia esta mesma busca.
+            var user = await _userManager.FindByNameAsync(loginUserView.Email);
+            if (user == null)
+                return Unsuccessful<AuthResult>(Errors.IncorrectUsernamePassword);
 
-				var newRefreshToken = Guid.NewGuid();
-                await _mediator.Publish(new SaveRefreshTokenEvent(newRefreshToken, user.Id));
-
-				var jwt = await GenerateJwtTokenAsync(user);
-				var roles = await _userManager.GetRolesAsync(user);
-				var userView = new UserView { Id = user.Id, Email = user.Email, Name = user.FullName, IsActive = user.IsActive, Roles = roles.ToList() };
-
-                return Successful(new AuthResult { Jwt = jwt.Data, RefreshToken = newRefreshToken, UserView = userView });
-            }
-
-            if (result.IsLockedOut)
-            {
+            var signIn = await _signInManager.CheckPasswordSignInAsync(user, loginUserView.Password, lockoutOnFailure: true);
+            if (signIn.IsLockedOut)
                 return Unsuccessful<AuthResult>(Errors.UserTemporarilyBlocked);
-            }
 
-            return Unsuccessful<AuthResult>(Errors.IncorrectUsernamePassword);
+            if (!signIn.Succeeded)
+                return Unsuccessful<AuthResult>(Errors.IncorrectUsernamePassword);
+
+            if (user.IsActive is false)
+                return Unsuccessful<AuthResult>(Errors.UserInactive);
+
+            var newRefreshToken = Guid.NewGuid();
+            await _mediator.Publish(new SaveRefreshTokenEvent(newRefreshToken, user.Id));
+
+            var jwt = await GenerateJwtTokenAsync(user);
+            var roles = await _userManager.GetRolesAsync(user);
+            var userView = new UserView { Id = user.Id, Email = user.Email, Name = user.FullName, IsActive = user.IsActive, Roles = roles.ToList() };
+
+            return Successful(new AuthResult { Jwt = jwt.Data, RefreshToken = newRefreshToken, UserView = userView });
         }
 
-		public async Task<(Result Result, AuthResult Data)> RegisterUserAsync(RegisterUserView registerUserView)
+		// Quem cadastra e o Manager: a conta nova nao ganha sessao (nem cookie, nem tokens na resposta).
+		public async Task<(Result Result, UserView Data)> RegisterUserAsync(RegisterUserView registerUserView)
 		{
+            var contract = IdentityRequestValidation.AllowedRegister(
+                registerUserView.FullName, registerUserView.Email, registerUserView.Password, registerUserView.ConfirmPassword);
+            if (!contract.IsValid)
+                return Unsuccessful<UserView>(contract);
+
             var user = new User(registerUserView.FullName, registerUserView.Email);
 
             var result = await _userManager.CreateAsync(user, registerUserView.Password);
 
             if (result.Succeeded)
             {
-                await _signInManager.SignInAsync(user, false);
-
-                var newRefreshToken = Guid.NewGuid();
-                await _mediator.Publish(new SaveRefreshTokenEvent(newRefreshToken, user.Id));
-
-                var jwt = await GenerateJwtTokenAsync(user);
-
-			var roles = await _userManager.GetRolesAsync(user);
+				var roles = await _userManager.GetRolesAsync(user);
 				var userView = new UserView
 				{
 					Id = user.Id,
@@ -155,28 +163,27 @@ namespace Totem.Application.Services.IdentityServices
 					Roles = roles.ToList()
 				};
 
-                return Successful(new AuthResult { Jwt = jwt.Data, RefreshToken = newRefreshToken, UserView = userView });
+                return Successful(userView);
             }
 
             foreach (var error in result.Errors)
             {
                 Notify(error.Description);
             }
-            return Unsuccessful<AuthResult>();
+            return Unsuccessful<UserView>();
         }
 
-        public async Task<Result> InactiveUser(Guid userId, bool callerIsAdmin)
+        public async Task<Result> InactiveUser(Guid userId, ClaimsPrincipal caller)
         {
             var user = await _userManager.FindByIdAsync(userId.ToString());
             if (user == null)
                 return Unsuccessful(Errors.UserNotFound);
 
-            if (!callerIsAdmin && await _userManager.IsInRoleAsync(user, nameof(Role.Admin)))
+            if (!caller.IsInRole(nameof(Role.Admin)) && await _userManager.IsInRoleAsync(user, nameof(Role.Admin)))
                 return Unsuccessful(Errors.CannotModifyAdminUser);
 
             user.InactiveUser();
 
-            await _userManager.SetTwoFactorEnabledAsync(user, true);
             await _userManager.SetLockoutEndDateAsync(user, DateTimeOffset.MaxValue);
 
             var updateResult = await _userManager.UpdateAsync(user);
@@ -187,21 +194,29 @@ namespace Totem.Application.Services.IdentityServices
                 return Unsuccessful();
             }
 
+            // Encerra as sessoes abertas: o JWT em uso cai na proxima requisicao e o refresh deixa de renova-lo.
+            await _userManager.UpdateSecurityStampAsync(user);
+
+            if (!await RevokeRefreshTokensAsync(userId))
+                return Unsuccessful(Errors.ErrorSavingDatabase);
+
             return Successful();
         }
 
-        public async Task<Result> ActiveUser(Guid userId, bool callerIsAdmin)
+        public async Task<Result> ActiveUser(Guid userId, ClaimsPrincipal caller)
         {
             var user = await _userManager.FindByIdAsync(userId.ToString());
             if (user == null)
                 return Unsuccessful(Errors.UserNotFound);
 
-            if (!callerIsAdmin && await _userManager.IsInRoleAsync(user, nameof(Role.Admin)))
+            if (!caller.IsInRole(nameof(Role.Admin)) && await _userManager.IsInRoleAsync(user, nameof(Role.Admin)))
                 return Unsuccessful(Errors.CannotModifyAdminUser);
 
             user.ActiveUser();
 
-            await _userManager.SetTwoFactorEnabledAsync(user, true);
+            // O app nao tem tela de segundo fator: com 2FA ligado o login cai em TwoFactorRequired e o usuario
+            // reativado nunca mais entra. Desligar aqui tambem conserta quem foi reativado com esse defeito.
+            await _userManager.SetTwoFactorEnabledAsync(user, false);
             await _userManager.SetLockoutEndDateAsync(user, DateTimeOffset.UtcNow);
 
             var updateResult = await _userManager.UpdateAsync(user);
@@ -218,13 +233,17 @@ namespace Totem.Application.Services.IdentityServices
 
         public async Task<Result> ChangePasswordAsync(Guid userId, ChangePasswordRequest request)
         {
+            var contract = IdentityRequestValidation.AllowedChangePassword(request.OldPassword, request.NewPassword, request.ConfirmNewPassword);
+            if (!contract.IsValid)
+                return Unsuccessful(contract);
+
             var user = await _userManager.FindByIdAsync(userId.ToString());
 
             if (user == null)
                 return Unsuccessful(Errors.UserNotFound);
 
-            if (request.OldPassword.Equals(request.NewPassword))
-                return Unsuccessful(Errors.PasswordCannotBeEqual);
+            if (await CheckCurrentPasswordAsync(user, request.OldPassword) is string passwordError)
+                return Unsuccessful(passwordError);
 
             var result = await _userManager.ChangePasswordAsync(user, request.OldPassword, request.NewPassword);
 
@@ -236,19 +255,28 @@ namespace Totem.Application.Services.IdentityServices
                 return Unsuccessful();
             }
 
+            // O stamp girou e o JWT em uso cai, mas o refresh renovaria a sessao: revogar tira todos os dispositivos, o invasor incluido.
+            if (!await RevokeRefreshTokensAsync(userId))
+                return Unsuccessful(Errors.ErrorSavingDatabase);
+
             return Successful();
         }
 
         public async Task<Result> UpdateEmailAsync(Guid userId, UpdateEmailRequest request)
         {
+            var contract = IdentityRequestValidation.AllowedUpdateEmail(request.NewEmail, request.ConfirmEmail, request.Password);
+            if (!contract.IsValid)
+                return Unsuccessful(contract);
+
             var user = await _userManager.FindByIdAsync(userId.ToString());
             if (user == null)
                 return Unsuccessful(Errors.UserNotFound);
 
-            var passwordValid = await _userManager.CheckPasswordAsync(user, request.Password);
-            if (!passwordValid)
-                return Unsuccessful(Errors.IncorrectUsernamePassword);
+            if (await CheckCurrentPasswordAsync(user, request.Password) is string passwordError)
+                return Unsuccessful(passwordError);
 
+            // O login procura pelo UserName, que nasce igual ao e-mail; o UpdateAsync barra UserName repetido.
+            user.UserName = request.NewEmail;
             user.Email = request.NewEmail;
 
             var result = await _userManager.UpdateAsync(user);
@@ -264,8 +292,22 @@ namespace Totem.Application.Services.IdentityServices
 
 		}
 
-		public async Task<Result> UpdateUserRolesAsync(AssignRolesRequest request)
+        // Mesmo contador e bloqueio do login: sem isso, trocar senha ou e-mail vira um jeito de testar senhas sem limite.
+        private async Task<string?> CheckCurrentPasswordAsync(User user, string password)
+        {
+            var result = await _signInManager.CheckPasswordSignInAsync(user, password, lockoutOnFailure: true);
+            if (result.Succeeded)
+                return null;
+
+            return result.IsLockedOut ? Errors.UserTemporarilyBlocked : Errors.IncorrectPassword;
+        }
+
+		public async Task<Result> UpdateUserRolesAsync(AssignRolesRequest request, ClaimsPrincipal caller)
 		{
+			var contract = IdentityRequestValidation.AllowedAssignRoles(request.Roles);
+			if (!contract.IsValid)
+				return Unsuccessful(contract);
+
 			var user = await _userManager.FindByIdAsync(request.UserId.ToString());
 
 			if (user == null)
@@ -273,11 +315,22 @@ namespace Totem.Application.Services.IdentityServices
 
 			var currentRoles = await _userManager.GetRolesAsync(user);
 			var requestedRoles = request.Roles.Select(r => r.ToString()).Distinct().ToList();
+
+			// So consulta os admins quando o pedido tira o Admin do alvo.
+			var targetIsLastAdmin = currentRoles.Contains(nameof(Role.Admin))
+				&& !requestedRoles.Contains(nameof(Role.Admin))
+				&& (await _userManager.GetUsersInRoleAsync(nameof(Role.Admin))).Count == 1;
+
+			var rolesContract = IdentityRequestValidation.AllowedChangeRoles(
+				caller.IsInRole(nameof(Role.Admin)), currentRoles.ToList(), requestedRoles, targetIsLastAdmin);
+			if (!rolesContract.IsValid)
+				return Unsuccessful(rolesContract);
+
 			var rolesToAdd = requestedRoles.Except(currentRoles).ToList();
 			var rolesToRemove = currentRoles.Except(requestedRoles).ToList();
 
 			if (!rolesToAdd.Any() && !rolesToRemove.Any())
-				return Unsuccessful(Errors.PermissionListCannotBeEmpty);
+				return Successful();
 
 			if (rolesToRemove.Any())
 			{
@@ -302,6 +355,9 @@ namespace Totem.Application.Services.IdentityServices
 				}
 			}
 
+			// O JWT leva os papeis: girar o stamp faz o papel tirado deixar de valer na proxima requisicao do alvo.
+			await _userManager.UpdateSecurityStampAsync(user);
+
 			return Successful();
 		}
 
@@ -319,13 +375,22 @@ namespace Totem.Application.Services.IdentityServices
             return Successful(tokenResult.Data);
         }
 
-        public async Task<bool> ExistsUser(Guid userId)
+        public async Task<bool> IsActiveUserAsync(Guid userId)
         {
             var user = await _userManager.FindByIdAsync(userId.ToString());
-            if (user == null)
+            return user is { IsActive: true };
+        }
+
+        // ponytail: 1 busca por PK a cada requisicao autenticada; se pesar, IMemoryCache com TTL curto e descarte ao girar o stamp.
+        public async Task<bool> IsSessionValidAsync(ClaimsPrincipal principal)
+        {
+            if (principal.GetUserId() is not Guid userId)
                 return false;
 
-            return true;
+            var tokenStamp = principal.FindFirstValue(_userManager.Options.ClaimsIdentity.SecurityStampClaimType);
+            var user = await _userManager.FindByIdAsync(userId.ToString());
+
+            return user is { IsActive: true } && tokenStamp is not null && user.SecurityStamp == tokenStamp;
         }
                 
         public async Task<Result> LogoutAsync(Guid userId)
@@ -333,24 +398,26 @@ namespace Totem.Application.Services.IdentityServices
             var user = await _userManager.FindByIdAsync(userId.ToString());
             if (user == null) return Unsuccessful(Errors.UserNotFound);
 
-            await _signInManager.SignOutAsync();
-
-            var activeTokens = await _refreshTokenRepository.GetByUserIdAsync(userId);
-
-            if (activeTokens != null && activeTokens.Any())
-            {
-                foreach (var token in activeTokens)
-                {
-                    token.Revoke();
-
-                    _refreshTokenRepository.Update(token);
-                }
-
-                if (!await _refreshTokenRepository.UnitOfWork.CommitAsync())
-                    return Unsuccessful(Errors.ErrorSavingDatabase);
-            }
+            if (!await RevokeRefreshTokensAsync(userId))
+                return Unsuccessful(Errors.ErrorSavingDatabase);
 
             return Successful();
+        }
+
+        // Revoga so os tokens ainda validos e pula o commit sem nenhum: o CommitAsync trata 0 linhas como falha.
+        private async Task<bool> RevokeRefreshTokensAsync(Guid userId)
+        {
+            var activeTokens = (await _refreshTokenRepository.GetByUserIdAsync(userId)).Where(t => !t.Revoked).ToList();
+            if (activeTokens.Count == 0)
+                return true;
+
+            foreach (var token in activeTokens)
+            {
+                token.Revoke();
+                _refreshTokenRepository.Update(token);
+            }
+
+            return await _refreshTokenRepository.UnitOfWork.CommitAsync();
         }
 
         public async Task<(Result Result, UserView Data)> GetMeAsync(Guid userId)

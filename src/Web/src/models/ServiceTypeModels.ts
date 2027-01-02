@@ -3,7 +3,6 @@ export interface ServiceTypeView {
   title: string;
   icon?: string | null;
   color?: string | null;
-  ticketPrefix?: string | null;
   targetQueueId: string;
 }
 
@@ -12,7 +11,6 @@ export interface ServiceTypeSummary {
   title: string;
   icon?: string | null;
   color: string;
-  ticketPrefix: string | null;
   targetQueueId: string;
   isActive: boolean;
 }
@@ -21,6 +19,5 @@ export interface ServiceTypeRequest {
   title: string;
   icon?: string | null;
   color?: string | null;
-  ticketPrefix?: string | null;
   targetQueueId: string;
 }

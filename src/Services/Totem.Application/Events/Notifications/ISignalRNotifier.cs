@@ -32,6 +32,6 @@ namespace Totem.Application.Events.Notifications
         /// <summary>
         /// Notifies the Attendance Display Panel that a password was just called (matched with a ServiceLocation).
         /// </summary>
-        Task NotifyPasswordCalledAsync(Guid queueId, int code, string serviceLocationName, bool preferential);
+        Task NotifyPasswordCalledAsync(Guid queueId, string passwordCode, string serviceLocationName, int? serviceLocationNumber);
     }
 }

@@ -54,11 +54,12 @@ namespace Totem.API.RealTime
                        });
         }
 
-        public Task NotifyPasswordCalledAsync(Guid queueId, int code, string serviceLocationName, bool preferential)
+        public Task NotifyPasswordCalledAsync(Guid queueId, string passwordCode, string serviceLocationName, int? serviceLocationNumber)
         {
+            // Mesmo formato do GET de ultimas chamadas: o painel mostra o que vem, sem montar nada.
             return _hub.Clients
                        .Group(PasswordHub.QueueGroup(queueId))
-                       .SendAsync("PasswordCalled", new { queueId, code, serviceLocationName, preferential });
+                       .SendAsync("PasswordCalled", new { passwordCode, serviceLocationName, serviceLocationNumber });
         }
     }
 }

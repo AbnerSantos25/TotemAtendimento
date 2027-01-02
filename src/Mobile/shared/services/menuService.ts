@@ -13,7 +13,6 @@ export const MenuService = {
                 return response.data.map(item => ({
                     title: item.title,
                     icon: item.icon,
-                    ticketPrefix: item.ticketPrefix,
                     queueId: item.targetQueueId,
                     preferential: false,
                     color: item.color

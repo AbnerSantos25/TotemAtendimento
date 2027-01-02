@@ -6,6 +6,7 @@ using System.Text;
 using Totem.Common.Extension;
 using Totem.Domain.Aggregates.UserAggregate;
 using Totem.Infra.Data.IdentityData;
+using Totem.SharedKernel.Services;
 
 namespace Totem.API.Configuration
 {
@@ -63,6 +64,14 @@ namespace Totem.API.Configuration
                                 context.Token = context.Request.Cookies["access_token"];
                         }
                         return Task.CompletedTask;
+                    },
+                    // Token valido na assinatura nao basta: inativar, mudar papeis ou trocar a senha gira o security
+                    // stamp, e o token antigo passa a ser recusado (401). Web e mobile renovam a sessao sozinhos no 401.
+                    OnTokenValidated = async context =>
+                    {
+                        var identity = context.HttpContext.RequestServices.GetRequiredService<IIdentityIntegrationService>();
+                        if (!await identity.IsSessionValidAsync(context.Principal!))
+                            context.Fail("Sessao encerrada.");
                     }
                 };
             });

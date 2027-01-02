@@ -22,6 +22,6 @@ export interface PasswordTransferRequest {
 export interface AttendanceDisplayView {
     passwordCode: string;
     serviceLocationName: string;
-    queueName: string;
+    serviceLocationNumber?: number | null;
     index: number;
 }

@@ -1,6 +1,7 @@
 using MediatR;
 using Totem.Application.Events.Contracts;
 using Totem.Application.Events.Notifications;
+using Totem.Domain.Aggregates.PasswordAggregate;
 
 namespace Totem.Application.Events
 {
@@ -44,9 +45,9 @@ namespace Totem.Application.Events
 			///</ summary >
 			await _signalRNotifier.NotifyPasswordCalledAsync(
                 notification.QueueId,
-                notification.Code,
+                Password.FormatCode(notification.Code, notification.Preferential),
                 notification.ServiceLocationName,
-				notification.Preferential);
+                notification.ServiceLocationNumber);
         }
 	}
 }

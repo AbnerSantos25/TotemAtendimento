@@ -1,7 +1,9 @@
+using System.Security.Claims;
 using Totem.Common.Domain.Notification;
+using Totem.Common.Enumerations;
+using Totem.Common.Extension;
 using Totem.Common.Localization.Resources;
 using Totem.Common.Services;
-using Totem.Domain.Aggregates.QueueAggregate;
 using Totem.Domain.Aggregates.QueueAggregate;
 using Totem.Domain.Aggregates.UserAggregate;
 using Totem.Domain.Models.QueueModels;
@@ -28,13 +30,14 @@ namespace Totem.Application.Services.QueueServices
 			if (request == null)
 				return Unsuccessful<Guid>();
 
+			var contract = QueueConstructorValidation.AllowedAdd(request.Name);
+			if (!contract.IsValid)
+				return Unsuccessful<Guid>(contract);
+
 			if (await _repository.ExistsAsync(request.Name))
 				return Unsuccessful<Guid>(Errors.RegisterAlreadyExists);
 
 			var queue = new Queue(request.Name, request.IsActive);
-
-			if (!ExecuteValidation(new QueueValidator(), queue))
-				return Unsuccessful<Guid>();
 
 			_repository.Add(queue);
 
@@ -46,15 +49,13 @@ namespace Totem.Application.Services.QueueServices
 
 		public async Task<Result> UpdateAsync(Guid Id, QueueRequest request)
 		{
-			var queueValidator = new QueueValidator();
-
-			if (!ExecuteValidation(queueValidator, new Queue(request.Name)))
-				return Unsuccessful();
-
 			var queue = await _repository.GetByIdAsync(Id);
 
 			if (queue == null)
 				return Unsuccessful(Errors.NotFound);
+
+			if (!queue.Validations.AllowedUpdate(request.Name))
+				return Unsuccessful(queue);
 
 			if (await _repository.ExistsAsync(request.Name))
 				return Unsuccessful(Errors.RegisterAlreadyExists);
@@ -82,7 +83,6 @@ namespace Totem.Application.Services.QueueServices
 			if (!await _repository.UnitOfWork.CommitAsync())
 				return Unsuccessful(Errors.ErrorSavingDatabase);
 
-			// Fila excluida nao pode manter guiches esperando senha que nunca vai chegar.
 			_waitingLocations.ClearQueue(id);
 
 			return Successful();
@@ -104,20 +104,30 @@ namespace Totem.Application.Services.QueueServices
 			return Successful(await _queries.GetListAsync());
 		}
 
-		public async Task<(Result result, List<QueueSummary> data)> GetListByPermissionAsync(Guid userId, bool hasFullAccess)
+		public async Task<(Result result, List<QueueSummary> data)> GetListByPermissionAsync(ClaimsPrincipal caller)
 		{
-			if (hasFullAccess)
+			if (SeesAllQueues(caller))
 				return await GetListAsync();
-			
+
+			if (caller.GetUserId() is not Guid userId)
+				return Successful(new List<QueueSummary>());
+
 			var allowedQueueIds = await _permissionRepository.GetAllowedQueueIdsAsync(userId);
 			
 			if (allowedQueueIds.Count == 0)
 				return Successful(new List<QueueSummary>());
 			
-
 			var queues = await _queries.GetListByIdsAsync(allowedQueueIds);
+
 			return Successful(queues);
 		}
+
+		public async Task<bool> CanAccessQueueAsync(ClaimsPrincipal caller, Guid queueId) =>
+			SeesAllQueues(caller)
+			|| (caller.GetUserId() is Guid userId && await _permissionRepository.HasPermissionAsync(userId, queueId));
+
+		private static bool SeesAllQueues(ClaimsPrincipal caller) =>
+			caller.IsInRole(nameof(Role.Admin)) || caller.IsInRole(nameof(Role.Manager)) || caller.IsInRole(nameof(Role.System));
 
 		public async Task<Result> ToggleStatusQueue(Guid id)
 		{
@@ -133,13 +143,10 @@ namespace Totem.Application.Services.QueueServices
 			if (!await _repository.UnitOfWork.CommitAsync())
 				return Unsuccessful(Errors.ErrorSavingDatabase);
 
-			// Fila desativada nao pode manter guiches esperando senha que nao sera mais gerada.
 			if (!queue.IsActive)
 				_waitingLocations.ClearQueue(id);
 
 			return Successful();
-
-
 		}
 	}
 }

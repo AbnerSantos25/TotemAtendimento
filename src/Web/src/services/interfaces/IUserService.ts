@@ -8,7 +8,7 @@ export interface IUserService {
     activateUserAsync(userId: string): Promise<ServiceResult<void>>;
     assignRoleAsync(request: AssignRoleRequest): Promise<ServiceResult<void>>;
     updateUserRolesAsync(request: UpdateUserRolesRequest): Promise<ServiceResult<void>>;
-    changePasswordAsync(userId: string, request: ChangePasswordRequest): Promise<ServiceResult<void>>;
+    changePasswordAsync(request: ChangePasswordRequest): Promise<ServiceResult<void>>;
     getUserQueuePermissionsAsync(userId: string): Promise<ServiceResult<string[]>>;
     setUserQueuePermissionsAsync(userId: string, queueIds: string[]): Promise<ServiceResult<void>>;
 }

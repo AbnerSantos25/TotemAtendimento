@@ -3,9 +3,9 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Extensions.Options;
 using Totem.Common.Extension;
-using System.Security.Claims;
 using Totem.Application.Services.IdentityServices;
 using Totem.Common.API.Controller;
+using Totem.Common.API.Extensions;
 using Totem.Common.Domain.Notification;
 using Totem.Common.Enumerations;
 using Totem.Domain.Models.IdentityModels;
@@ -31,8 +31,6 @@ namespace Totem.API.Controllers
 		[EnableRateLimiting("Auth")]
 		public async Task<ActionResult> Register(RegisterUserView registerUser)
 		{
-			if (!ModelState.IsValid) return CustomResponse(ModelState);
-
 			var result = await _identityService.RegisterUserAsync(registerUser);
 			if (!result.Result.Success) return CustomResponse(result.Result);
 
@@ -44,23 +42,22 @@ namespace Totem.API.Controllers
         [EnableRateLimiting("Auth")]
         public async Task<ActionResult> Login(LoginUserView loginUser)
         {
-            if (!ModelState.IsValid) return CustomResponse(ModelState);
-
             var result = await _identityService.LoginUserAsync(loginUser);
             if (!result.Result.Success) return CustomResponse(result.Result);
 
-            SetAuthCookies(result.Data.Jwt, result.Data.RefreshToken, result.Data.UserView.Id!.Value);
-            return CustomResponse((result.Result, result.Data));
+            // Os tokens so vao no corpo para o mobile; no web ficam nos cookies HttpOnly, fora do alcance do JavaScript.
+            if (Request.IsMobileClient())
+                return CustomResponse((result.Result, result.Data));
+
+            AuthCookies.Write(Response, result.Data.Jwt, result.Data.RefreshToken, result.Data.UserView.Id!.Value, _jwtSettings, SecureCookies);
+            return CustomResponse((result.Result, result.Data.UserView));
         }
 
         [HttpGet("me")]
         [Authorize]
         public async Task<ActionResult> GetMe()
         {
-            var userIdClaim = User.FindFirstValue(ClaimTypes.NameIdentifier)
-                              ?? User.FindFirstValue("sub");
-
-            if (userIdClaim == null || !Guid.TryParse(userIdClaim, out var userId))
+            if (User.GetUserId() is not Guid userId)
                 return Unauthorized();
 
             return CustomResponse(await _identityService.GetMeAsync(userId));
@@ -70,7 +67,6 @@ namespace Totem.API.Controllers
         [HttpGet("users")]
         public async Task<ActionResult> GetListUser()
         {
-            if (!ModelState.IsValid) return CustomResponse(ModelState);
             return CustomResponse(await _identityService.GetListUserAsync());
 		}
 
@@ -78,12 +74,7 @@ namespace Totem.API.Controllers
 		[HttpPut("user/update-email")]
         public async Task<ActionResult> UpdateEmail([FromBody] UpdateEmailRequest request)
         {
-            if (!ModelState.IsValid) return CustomResponse(ModelState);
-
-            var userIdClaim = User.FindFirstValue(ClaimTypes.NameIdentifier)
-                              ?? User.FindFirstValue("sub");
-
-            if (userIdClaim == null || !Guid.TryParse(userIdClaim, out var userId))
+            if (User.GetUserId() is not Guid userId)
                 return Unauthorized();
 
             return CustomResponse(await _identityService.UpdateEmailAsync(userId, request));
@@ -93,49 +84,52 @@ namespace Totem.API.Controllers
 		[HttpPatch("user/{userId}/inactivate")]
         public async Task<ActionResult> InactivateUser([FromRoute] Guid userId)
         {
-            if (!ModelState.IsValid) return CustomResponse(ModelState);
-
-            return CustomResponse(await _identityService.InactiveUser(userId, User.IsInRole(nameof(Role.Admin))));
+            return CustomResponse(await _identityService.InactiveUser(userId, User));
 		}
 
 		[Authorize(Roles = nameof(Role.Manager))]
 		[HttpPatch("user/{userId}/active")]
         public async Task<ActionResult> ActiveUser([FromRoute] Guid userId)
         {
-            if (!ModelState.IsValid) return CustomResponse(ModelState);
-
-            return CustomResponse(await _identityService.ActiveUser(userId, User.IsInRole(nameof(Role.Admin))));
+            return CustomResponse(await _identityService.ActiveUser(userId, User));
         }
 
         [Authorize(Roles = $"{nameof(Role.Manager)}")]
         [HttpPost("assign-roles")]
         public async Task<ActionResult> UpdateUserRolesAsync([FromBody] AssignRolesRequest request)
         {
-            if (!ModelState.IsValid) return CustomResponse(ModelState);
-
-            var result = await _identityService.UpdateUserRolesAsync(request);
+            var result = await _identityService.UpdateUserRolesAsync(request, User);
 
             return CustomResponse(result);
         }
 
-        [HttpPost("logout/{userId}")]
-        public async Task<ActionResult> Logout(Guid userId)
+        [HttpPost("logout")]
+        public async Task<ActionResult> Logout()
         {
+            if (User.GetUserId() is not Guid userId)
+                return Unauthorized();
+
             var result = await _identityService.LogoutAsync(userId);
 
-            ClearAuthCookies();
+            AuthCookies.Clear(Response, SecureCookies);
 
             return CustomResponse(result);
         }
 
 		[Authorize(Roles = $"{nameof(Role.User)},{nameof(Role.Manager)}")]
-		[HttpPost("user/{userId}/change-password")]
+		[HttpPost("user/change-password")]
         [EnableRateLimiting("Mutation")]
-		public async Task<ActionResult> ChangePassword([FromRoute] Guid userId, [FromBody] ChangePasswordRequest request)
+		public async Task<ActionResult> ChangePassword([FromBody] ChangePasswordRequest request)
 		{
-			if (!ModelState.IsValid) return CustomResponse(ModelState);
+            if (User.GetUserId() is not Guid userId)
+                return Unauthorized();
 
-			return CustomResponse(await _identityService.ChangePasswordAsync(userId, request));
+            // Trocar a senha encerra todas as sessoes, inclusive esta: o usuario entra de novo com a senha nova.
+            var result = await _identityService.ChangePasswordAsync(userId, request);
+            if (result.Success)
+                AuthCookies.Clear(Response, SecureCookies);
+
+			return CustomResponse(result);
 		}
 
         [Authorize(Roles = nameof(Role.Manager))]
@@ -149,54 +143,10 @@ namespace Totem.API.Controllers
 		[HttpPut("user/{userId}/queue-permissions")]
         public async Task<ActionResult> SetUserQueuePermissions([FromRoute] Guid userId, [FromBody] SetUserQueuePermissionsRequest request, [FromServices] IUserQueuePermissionService permissionService)
         {
-            if (!ModelState.IsValid) return CustomResponse(ModelState);
             return CustomResponse(await permissionService.SetPermissionsAsync(userId, request));
         }
 
-        private void SetAuthCookies(string jwt, Guid refreshToken, Guid userId)
-        {
-            // Fora de Development os cookies de sessao so trafegam sobre HTTPS.
-            var secure = !_environment.IsDevelopment();
-
-            // Os cookies de renovacao acompanham o prazo do refresh token: um cookie
-            // que sobrevive ao token so produz 401 depois de o usuario achar que segue logado.
-            var sessionExpiry = DateTimeOffset.UtcNow.AddHours(_jwtSettings.RefreshTokenExpirationHours);
-
-            var cookieOptions = new CookieOptions
-            {
-                HttpOnly = true,
-                Secure = secure,
-                SameSite = SameSiteMode.Lax,
-                Expires = DateTimeOffset.UtcNow.AddHours(1)
-            };
-
-            var refreshOptions = new CookieOptions
-            {
-                HttpOnly = true,
-                Secure = secure,
-                SameSite = SameSiteMode.Lax,
-                Expires = sessionExpiry,
-                Path = "/api/totem/RefreshToken"
-            };
-
-            var userIdOptions = new CookieOptions
-            {
-                HttpOnly = true,
-                Secure = secure,
-                SameSite = SameSiteMode.Lax,
-                Expires = sessionExpiry
-            };
-
-            Response.Cookies.Append("access_token", jwt, cookieOptions);
-            Response.Cookies.Append("refresh_token", refreshToken.ToString(), refreshOptions);
-            Response.Cookies.Append("user_id", userId.ToString(), userIdOptions);
-        }
-
-        private void ClearAuthCookies()
-        {
-            Response.Cookies.Delete("access_token");
-            Response.Cookies.Delete("refresh_token");
-            Response.Cookies.Delete("user_id");
-        }
+        // Fora de Development os cookies de sessao so trafegam sobre HTTPS.
+        private bool SecureCookies => !_environment.IsDevelopment();
 	}
 }

@@ -45,5 +45,23 @@ namespace Totem.UnitTests.Services
 			Assert.Contains(result.result.GetNotifications(), n => n.Message == Errors.InvalidRefreshToken);
 		}
 
+		[Fact(DisplayName = "RefreshTokenAsync - Usuário inativado não renova a sessão")]
+		public async Task RefreshTokenAsync_UsuarioInativo_RetornaUserInactive()
+		{
+			// Arrange
+			var userId = Guid.NewGuid();
+			var oldToken = Guid.NewGuid();
+			_refreshTokenRepositoryMock.Setup(x => x.GetByTokenIdAsync(oldToken)).ReturnsAsync(new RefreshToken(oldToken, userId, DateTime.UtcNow.AddHours(1), false));
+			_identityIntegrationServiceMock.Setup(x => x.IsActiveUserAsync(userId)).ReturnsAsync(false);
+
+			// Act
+			var result = await _sut.RefreshTokenAsync(userId, oldToken);
+
+			// Assert
+			Assert.False(result.result.Success);
+			Assert.Contains(result.result.GetNotifications(), n => n.Message == Errors.UserInactive);
+			_refreshTokenRepositoryMock.Verify(x => x.Add(It.IsAny<RefreshToken>()), Times.Never);
+		}
+
 	}
 }

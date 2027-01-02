@@ -186,32 +186,14 @@
   <data name="PasswordCannotBeEqual" xml:space="preserve">
     <value>A nova senha não pode ser igual à senha anterior.</value>
   </data>
-  <data name="GenericValueCannotBeEqual" xml:space="preserve">
-    <value>O valor de '{0}' não pode ser igual ao de '{1}'.</value>
-  </data>
-  <data name="PropertyNotFound" xml:space="preserve">
-    <value>Propriedade '{0}' não encontrada.</value>
-  </data>
   <data name="PasswordConfirmationMismatch" xml:space="preserve">
     <value>A nova senha e a confirmação não conferem.</value>
-  </data>
-  <data name="GenericFieldMustBeRange" xml:space="preserve">
-    <value>O {0} deve ter entre {2} e {1} caracteres.</value>
-  </data>
-  <data name="PasswordLengthRange" xml:space="preserve">
-    <value>A senha deve ter entre {2} e {1} caracteres.</value>
-  </data>
-  <data name="NameFieldLengthRange" xml:space="preserve">
-    <value>O Campo Nome deve ter entre {2} e {1} caracteres.</value>
   </data>
   <data name="InvalidFormat" xml:space="preserve">
     <value>O {0} está em um formato inválido.</value>
   </data>
   <data name="PasswordsMismatch" xml:space="preserve">
     <value>As senhas não conferem.</value>
-  </data>
-  <data name="NameLengthRange" xml:space="preserve">
-    <value>O Nome deve ter entre {2} e {1} caracteres.</value>
   </data>
   <data name="EmailConfirmationMismatch" xml:space="preserve">
     <value>O e-mail de confirmação não confere com o novo e-mail.</value>
@@ -350,5 +332,83 @@
   </data>
   <data name="QueueNotFound" xml:space="preserve">
     <value>Fila não encontrada.</value>
+  </data>
+  <data name="OrganizationNameMinLength" xml:space="preserve">
+    <value>O nome da organização deve ter pelo menos 3 caracteres.</value>
+  </data>
+  <data name="InvalidCnpj" xml:space="preserve">
+    <value>CNPJ inválido.</value>
+  </data>
+  <data name="InvalidWebsite" xml:space="preserve">
+    <value>Informe um endereço de site válido (ex: www.exemplo.com.br).</value>
+  </data>
+  <data name="LogoTooLarge" xml:space="preserve">
+    <value>A logo deve ter no máximo 1 MB.</value>
+  </data>
+  <data name="InvalidLogoFormat" xml:space="preserve">
+    <value>Formato de imagem não suportado. Use PNG, JPG, SVG ou WEBP.</value>
+  </data>
+  <data name="FailedToLoadOrganizationSettings" xml:space="preserve">
+    <value>Não foi possível carregar os dados da organização.</value>
+  </data>
+  <data name="FailedToSaveOrganizationSettings" xml:space="preserve">
+    <value>Não foi possível salvar os dados da organização.</value>
+  </data>
+  <data name="InvalidColor" xml:space="preserve">
+    <value>Cor inválida. Use o formato #RGB ou #RRGGBB.</value>
+  </data>
+  <data name="RequiredField" xml:space="preserve">
+    <value>O campo {0} é obrigatório.</value>
+  </data>
+  <data name="MaxLengthField" xml:space="preserve">
+    <value>{0} deve ter no máximo {1} caracteres.</value>
+  </data>
+  <data name="LengthBetweenField" xml:space="preserve">
+    <value>{0} deve ter entre {1} e {2} caracteres.</value>
+  </data>
+  <data name="UnableCreateServiceType" xml:space="preserve">
+    <value>Não foi possível criar o tipo de serviço.</value>
+  </data>
+  <data name="UnableUpdateServiceType" xml:space="preserve">
+    <value>Não foi possível atualizar o tipo de serviço.</value>
+  </data>
+  <data name="UnableCreateQueue" xml:space="preserve">
+    <value>Não foi possível criar a fila.</value>
+  </data>
+  <data name="UnableUpdateQueue" xml:space="preserve">
+    <value>Não foi possível atualizar a fila.</value>
+  </data>
+  <data name="UnableCreateServiceLocation" xml:space="preserve">
+    <value>Não foi possível criar o local de atendimento.</value>
+  </data>
+  <data name="UnableUpdateServiceLocation" xml:space="preserve">
+    <value>Não foi possível atualizar o local de atendimento.</value>
+  </data>
+  <data name="PasswordAlreadyServed" xml:space="preserve">
+    <value>Esta senha já foi atendida.</value>
+  </data>
+  <data name="UnableCreatePassword" xml:space="preserve">
+    <value>Não foi possível gerar a senha.</value>
+  </data>
+  <data name="UnableTransferPassword" xml:space="preserve">
+    <value>Não foi possível transferir a senha.</value>
+  </data>
+  <data name="UnableCallPassword" xml:space="preserve">
+    <value>Não foi possível chamar a senha.</value>
+  </data>
+  <data name="UnableServePassword" xml:space="preserve">
+    <value>Não foi possível finalizar o atendimento da senha.</value>
+  </data>
+  <data name="InvalidRole" xml:space="preserve">
+    <value>Função inválida.</value>
+  </data>
+  <data name="OnlyAdminCanManagePrivilegedRoles" xml:space="preserve">
+    <value>Apenas um administrador pode atribuir ou remover as funções Administrador e Sistema, ou alterar as funções de outro administrador.</value>
+  </data>
+  <data name="CannotRemoveLastAdmin" xml:space="preserve">
+    <value>Não é possível remover a função Administrador do último administrador.</value>
+  </data>
+  <data name="IncorrectPassword" xml:space="preserve">
+    <value>Senha incorreta.</value>
   </data>
 </root>

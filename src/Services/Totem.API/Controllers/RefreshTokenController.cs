@@ -1,6 +1,9 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.Extensions.Options;
+using Totem.Common.API.Extensions;
+using Totem.Domain.Models.RefreshTokenModels;
 using Totem.Common.Extension;
 using Totem.Application.Services.RefreshTokenServices;
 using Totem.Common.API.Controller;
@@ -22,40 +25,41 @@ namespace Totem.API.Controllers
             _jwtSettings = jwtSettings.Value;
         }
 
+        // Fora do anti-CSRF: o token anti-CSRF fica preso ao usuario logado e o refresh chega anonimo (JWT vencido),
+        // entao a validacao sempre falhava. Sem risco: os cookies SameSite=Lax nao vao em POST de outro site, o CORS
+        // impede ler a resposta, e um refresh forjado so renovaria a sessao da propria vitima.
         [AllowAnonymous]
+        [IgnoreAntiforgeryToken]
         [HttpPost("refresh")]
-        public async Task<IActionResult> RefreshToken()
+        public async Task<IActionResult> RefreshToken([FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] RefreshTokenRequest? request)
         {
-            var userIdCookie = Request.Cookies["user_id"];
-            var refreshTokenCookie = Request.Cookies["refresh_token"];
+            // O mobile guarda a sessao no aparelho e manda no corpo; o web manda nos cookies.
+            var isMobile = Request.IsMobileClient();
+            Guid userId, tokenId;
+            if (isMobile)
+            {
+                userId = request?.UserId ?? Guid.Empty;
+                tokenId = request?.RefreshToken ?? Guid.Empty;
+            }
+            else
+            {
+                // TryParse que falha deixa Guid.Empty.
+                Guid.TryParse(Request.Cookies["user_id"], out userId);
+                Guid.TryParse(Request.Cookies["refresh_token"], out tokenId);
+            }
 
-            if (string.IsNullOrWhiteSpace(userIdCookie) || !Guid.TryParse(userIdCookie, out var userId))
-                return Unauthorized();
-
-            if (string.IsNullOrWhiteSpace(refreshTokenCookie) || !Guid.TryParse(refreshTokenCookie, out var tokenId))
+            if (userId == Guid.Empty || tokenId == Guid.Empty)
                 return Unauthorized();
 
             var result = await _refreshTokenService.RefreshTokenAsync(userId, tokenId);
 
             if (!result.result.Success) return CustomResponse(result.result);
 
-            // Fora de Development os cookies de sessao so trafegam sobre HTTPS.
-            var secure = !_environment.IsDevelopment();
+            // Os tokens so vao no corpo para o mobile; no web ficam nos cookies HttpOnly, fora do alcance do JavaScript.
+            if (isMobile)
+                return CustomResponse((result.result, result.data));
 
-            Response.Cookies.Append("access_token", result.data.Jwt, new CookieOptions
-            {
-                HttpOnly = true,
-                Secure = secure,
-                SameSite = SameSiteMode.Lax,
-                Expires = DateTimeOffset.UtcNow.AddHours(1)
-            });
-            Response.Cookies.Append("refresh_token", result.data.RefreshToken.ToString(), new CookieOptions
-            {
-                HttpOnly = true,
-                Secure = secure,
-                SameSite = SameSiteMode.Lax,
-                Expires = DateTimeOffset.UtcNow.AddHours(_jwtSettings.RefreshTokenExpirationHours)
-            });
+            AuthCookies.Write(Response, result.data.Jwt, result.data.RefreshToken, userId: null, _jwtSettings, secure: !_environment.IsDevelopment());
 
             return CustomResponse((result.result, result.data.UserView));
         }

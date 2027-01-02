@@ -27,10 +27,9 @@ export interface QueuePasswordUpdatedPayload {
 }
 
 export interface PanelPasswordCalledPayload {
-  queueId: string;
-  code: number;
+  passwordCode: string;
   serviceLocationName: string;
-  preferential: boolean;
+  serviceLocationNumber?: number | null;
 }
 
 export interface ISignalRService {
@@ -50,4 +49,6 @@ export interface ISignalRService {
 
   offAll(): void;
   isConnected(): boolean;
+  /** Avisa quando a conexão cai, reconecta ou fecha. Retorna a função para cancelar a inscrição. */
+  onConnectionStateChange(listener: (connected: boolean) => void): () => void;
 }
